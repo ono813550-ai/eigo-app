@@ -167,7 +167,8 @@ window.EX_KANA = {
 "If I had time, I would help you.": "イフ アイ ハド タイム、アイ ウド ヘルプ ユー"
 };
 
-// 毎日やること（唱えて覚えるもの）。単元を開くと自動でホームの「今日やること」に入り、14日続けたら卒業。
+// 毎日やること（唱えて覚えるもの）。単元を開くと自動でホームの「今日やること」に入る。
+// 覚えたと思ったら「覚えたか試す」テスト（practical.js の DRILL）に合格すると卒業し、2日後に「実用編」の単元が出てくる。
 // rows：[英語, カタカナ, 意味] の表。say：🔊で読み上げる文。
 window.DAILY = {
 u01: { title: "be動詞を唱える", say: "I am. You are. He is. She is. It is. We are. They are.",
@@ -185,4 +186,4 @@ u14: { title: "比較の形を唱える", say: "big, bigger, biggest. tall, tall
 u15: { title: "過去分詞を3つセットで唱える", say: "speak, spoke, spoken. write, wrote, written. make, made, made. build, built, built. eat, ate, eaten. take, took, taken.",
   rows: [["speak・spoke・spoken", "スピーク・スポウク・スポウクン", "話す"], ["write・wrote・written", "ライト・ロウト・リトゥン", "書く"], ["make・made・made", "メイク・メイド・メイド", "作る"], ["build・built・built", "ビルド・ビルト・ビルト", "建てる"], ["eat・ate・eaten", "イート・エイト・イートゥン", "食べる"], ["take・took・taken", "テイク・トゥック・テイクン", "取る"]] }
 };
-window.DAILY_DAYS = 14;
+window.DAILY_DAYS = 14;  // この日数を過ぎてもテストを受けていなければ、受けるようにすすめる
