@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>英語やり直し塾（試作版）</title>
+<meta name="theme-color" content="#2f6f4e">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="英語やり直し">
+<style>
+  :root { --main:#2f6f4e; --light:#e8f3ec; --okbg:#e6f6ea; --ngbg:#fdecea; --line:#d9ded9; --s:#1f5fbf; --v:#c0392b; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Hiragino Sans","Yu Gothic UI","Meiryo",sans-serif; background:#f6f7f5; color:#222; line-height:1.7; }
+  header { background:var(--main); color:#fff; padding:10px 16px; font-weight:bold; display:flex; justify-content:space-between; align-items:center; position:sticky; top:0; z-index:5; }
+  header button { background:transparent; color:#fff; border:1px solid #fff8; padding:4px 10px; font-size:14px; }
+  main { max-width:560px; margin:0 auto; padding:16px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:12px; padding:16px; margin-bottom:14px; }
+  h2 { font-size:19px; margin:0 0 8px; } h3 { font-size:16px; margin:0 0 6px; }
+  button { font:inherit; border-radius:10px; border:1px solid var(--line); background:#fff; padding:10px 14px; cursor:pointer; color:inherit; }
+  button:disabled { opacity:.6; cursor:default; }
+  .primary { background:var(--main); color:#fff; border-color:var(--main); width:100%; font-weight:bold; padding:14px; }
+  .sub { width:100%; margin-top:8px; }
+  .opt { display:block; width:100%; text-align:left; margin:8px 0; font-size:17px; }
+  .muted { color:#666; font-size:14px; }
+  .q { font-size:19px; font-weight:bold; margin:6px 0 12px; }
+  .progress { height:6px; background:var(--light); border-radius:3px; overflow:hidden; margin-bottom:12px; }
+  .progress div { height:100%; background:var(--main); }
+  input[type=text] { width:100%; font-size:18px; padding:12px; border:1px solid var(--line); border-radius:10px; }
+  .tiles { display:flex; flex-wrap:wrap; gap:8px; min-height:48px; }
+  .tile { font-size:17px; padding:8px 12px; }
+  .answerline { border-bottom:2px dashed var(--line); padding:6px 0 10px; margin-bottom:12px; }
+  .ok { background:var(--okbg); border-color:#9bd3a8; } .ng { background:var(--ngbg); border-color:#f0a8a0; }
+  .row { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:8px 0; border-top:1px solid var(--line); font-size:15px; }
+  .row:first-child { border-top:none; }
+  .say { padding:4px 10px; flex-shrink:0; }
+  .badge { font-size:12px; padding:2px 8px; border-radius:10px; white-space:nowrap; }
+  .b-good { background:var(--okbg); } .b-weak { background:var(--ngbg); } .b-mid { background:#fff4d6; } .b-none { background:#eee; color:#888; } .b-top { background:var(--main); color:#fff; }
+  .next { border:2px solid var(--main); }
+  .note { font-size:14px; background:#fff4d6; border-radius:8px; padding:6px 10px; margin-top:8px; }
+  .stats { display:flex; gap:8px; margin-bottom:14px; }
+  .stats div { flex:1; background:#fff; border:1px solid var(--line); border-radius:12px; text-align:center; padding:8px 4px; font-size:13px; color:#666; }
+  .stats b { display:block; font-size:20px; color:#222; }
+  .todo { display:flex; align-items:center; gap:10px; padding:10px 0; border-top:1px solid var(--line); }
+  .todo:first-of-type { border-top:none; }
+  .todo .t { flex:1; } .todo button { flex-shrink:0; padding:8px 14px; }
+  .todo .done { color:var(--main); font-size:14px; flex-shrink:0; }
+  .sv .s { color:var(--s); border-bottom:2px solid var(--s); } .sv .v { color:var(--v); border-bottom:2px solid var(--v); font-weight:bold; }
+  .sent { font-size:17px; } .ja { color:#555; font-size:14px; display:none; } .ja.show { display:block; }
+  .bars { display:flex; align-items:flex-end; gap:3px; height:80px; margin-top:8px; }
+  .bars div { flex:1; background:var(--main); border-radius:3px 3px 0 0; min-height:2px; }
+  .barlabels { display:flex; gap:3px; font-size:10px; color:#888; } .barlabels span { flex:1; text-align:center; }
+  table { border-collapse:collapse; } td, th { border:1px solid var(--line); padding:2px 6px; text-align:center; }
+</style>
+</head>
+<body>
+<header><span>英語やり直し塾</span><button id="homeBtn">ホーム</button></header>
+<main id="app"></main>
+
+<script src="data.js"></script>
+<script src="words.js"></script>
+<script src="reading.js"></script>
+<script>
+"use strict";
+const KEY = "eigo-yarinaoshi-v1";
+const INT = [1, 3, 7, 14, 30];          // 復習の間隔（日）：1日後→3日後→7日後→14日後→30日後
+const LESSON_N = 8, CHECK_N = 5, NEW_WORDS = 10;
+const $app = document.getElementById("app");
+document.getElementById("homeBtn").onclick = () => home();
+
+// ---------- 日付 ----------
+function ymd(d) { return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
+const today = () => ymd(new Date());
+function addDays(s, n) { const [y, m, d] = s.split("-").map(Number); return ymd(new Date(y, m - 1, d + n)); }
+const md = s => s ? +s.slice(5, 7) + "/" + +s.slice(8) : "";
+
+// ---------- 保存データ ----------
+function fresh() { return { v: 2, placement: null, units: {}, srs: {}, words: { items: {}, next: 0, newDate: "", newCount: 0 }, readings: {}, log: [], days: {}, lastAct: 0 }; }
+function migrate(o) {
+  if (!o) return fresh();
+  if (o.v === 2) return Object.assign(fresh(), o);
+  const n = fresh();                       // 試作1号のデータを引き継ぐ
+  if (o.placement && o.placement.scores) n.placement = { date: o.placement.date, scores: o.placement.scores };
+  for (const id in (o.units || {})) if (o.units[id].passed) n.units[id] = { stage: "pass", checkDue: addDays(today(), 3), tries: o.units[id].tries || 1 };
+  n.log = (o.log || []).map(l => ({ date: l.date, title: l.title, score: l.score, of: l.of }));
+  // 試作1号の実力チェック（12問）の間違いを、新しい問題番号に読みかえて間違いノートへ
+  const oldP = ["p:u01:0", "p:u01:1", "p:u02:1", "p:u02:0", "p:u04:0", "p:u04:1", "p:u08:0", "p:u08:1", "p:u14:0", "p:u14:1", "p:u18:0", "p:u18:1"];
+  (o.mistakes || []).forEach(m => {
+    const k = /^p-(\d+)$/.exec(m.qid || "");
+    if (k && oldP[+k[1]]) n.srs[oldP[+k[1]]] = { box: 0, due: addDays(m.date || today(), INT[0]), done: false, userText: m.userText, added: m.date };
+  });
+  return n;
+}
+let S;
+try { S = migrate(JSON.parse(localStorage.getItem(KEY))); } catch (e) { S = fresh(); }
+function save() { localStorage.setItem(KEY, JSON.stringify(S)); }
+
+// 学習時間の記録（答えるたびに呼ぶ。3分以上あいたら休憩とみなして数えない）
+function activity() {
+  const t = Date.now(), d = today();
+  S.days[d] = S.days[d] || { sec: 0, count: 0 };
+  if (S.lastAct && t - S.lastAct < 180000) S.days[d].sec += Math.round((t - S.lastAct) / 1000);
+  S.days[d].count++; S.lastAct = t;
+}
+function streak() {
+  let d = today(), n = 0;
+  if (!S.days[d]) d = addDays(d, -1);
+  while (S.days[d] && S.days[d].count > 0) { n++; d = addDays(d, -1); }
+  return n;
+}
+function minutesSince(daysBack) { let s = 0; for (let i = 0; i < daysBack; i++) { const d = S.days[addDays(today(), -i)]; if (d) s += d.sec; } return Math.round(s / 60); }
+
+// ---------- 復習スケジュール（間隔反復） ----------
+function srsWrong(map, id, extra) { map[id] = Object.assign(map[id] || {}, extra || {}, { box: 0, due: addDays(today(), INT[0]), done: false }); }
+function srsRight(map, id, removeWhenDone) {
+  const it = map[id]; if (!it) return;
+  it.box++;
+  if (it.box >= INT.length) { if (removeWhenDone) delete map[id]; else { it.done = true; it.due = null; } }
+  else it.due = addDays(today(), INT[it.box]);
+}
+const dueKeys = map => Object.keys(map).filter(k => !map[k].done && map[k].due && map[k].due <= today());
+
+// ---------- 共通 ----------
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const unitById = id => CURRICULUM.find(u => u.id === id);
+function speak(text) {
+  if (!("speechSynthesis" in window)) { alert("この端末は読み上げに対応していません"); return; }
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text); u.lang = "en-US"; u.rate = 0.85; speechSynthesis.speak(u);
+}
+function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+const pick = (a, n) => shuffle(a).slice(0, n);
+// 英作文の採点用：大文字小文字・記号・短縮形（don't＝do not など）の違いを同じ扱いにする
+function norm(s) {
+  s = " " + s.toLowerCase().replace(/[’‘`]/g, "'") + " ";
+  s = s.replace(/\bwon't\b/g, "will not").replace(/\bcan't\b/g, "cannot").replace(/\bcan not\b/g, "cannot")
+       .replace(/n't\b/g, " not").replace(/\bi'm\b/g, "i am").replace(/'re\b/g, " are").replace(/'ll\b/g, " will")
+       .replace(/'ve\b/g, " have").replace(/\b(it|he|she|that|what|there|who|where)'s\b/g, "$1 is");
+  return s.replace(/[.?!,。？！、"]/g, " ").replace(/\s+/g, " ").trim();
+}
+// 問題ID → 問題（q:単元:番号 / p:単元:番号 / r:文章:番号）
+function getQ(qid) {
+  const [k, a, b] = qid.split(":");
+  if (k === "r") { const r = READINGS.find(x => x.id === a); return r && r.questions[+b]; }
+  const u = unitById(a); if (!u) return null;
+  return k === "p" ? u.placement[+b] : u.questions[+b];
+}
+function correctText(q) {
+  if (q.type === "choice") return q.options[q.answer];
+  if (q.type === "input") return q.answers[0];
+  return q.words.join(" ") + q.punct;
+}
+function sayText(q) {
+  if (q.say) return q.say;
+  if (q.type === "input") return /^[\x20-\x7E]+$/.test(q.answers[0]) ? q.answers[0] : null;
+  if (q.type === "order") return q.words.join(" ") + q.punct;
+  if (q.q.includes("( )")) { const t = q.q.replace("( )", q.options[q.answer]); return /^[\x20-\x7E—]+$/.test(t) ? t.replace(" — ", " ") : null; }
+  return null;
+}
+
+// ---------- 問題1問の表示 ----------
+function renderQuestion(box, q, done) {
+  let html = `<div class="q">${esc(q.q)}</div>`;
+  if (q.listen) html += `<button class="say" style="margin-bottom:10px" data-say="${esc(q.listen)}">🔊 発音を聞く</button>`;
+  if (q.type === "choice") {
+    html += q.options.map((o, i) => `<button class="opt" data-i="${i}">${"アイウエ"[i]}．${esc(o)}</button>`).join("");
+  } else if (q.type === "input") {
+    html += `<input type="text" id="inp" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="ここに英語で入力">
+             <button class="primary" id="chk" style="margin-top:10px">答える</button>`;
+  } else {
+    html += `<div class="answerline tiles" id="ans"></div><div class="tiles" id="pool"></div>
+             <button class="primary" id="chk" style="margin-top:12px">答える</button>`;
+  }
+  html += `<button class="sub" id="idk">わからない</button>`;
+  box.innerHTML = html;
+  bindSay(box);
+  let answered = false;
+  const finish = (ok, text, note) => { if (answered) return; answered = true; box.querySelectorAll("button,input").forEach(el => { if (!el.dataset.say) el.disabled = true; }); done(ok, text, note); };
+  box.querySelector("#idk").onclick = () => finish(false, "わからない");
+  if (q.type === "choice") {
+    box.querySelectorAll(".opt").forEach(b => b.onclick = () => finish(+b.dataset.i === q.answer, q.options[+b.dataset.i]));
+  } else if (q.type === "input") {
+    const inp = box.querySelector("#inp"); inp.focus();
+    const check = () => {
+      const v = inp.value.trim(); if (!v) return;
+      const ok = q.answers.some(a => norm(a) === norm(v));
+      let note = "";
+      if (ok && /(^|[\s,])i([\s']|$)/.test(v)) note = "「私」の I はいつも大文字で書きます。";
+      else if (ok && /^[a-z]/.test(v) && /^[A-Z]/.test(q.answers[0])) note = "文の最初の文字は大文字で書きます。";
+      finish(ok, v, note);
+    };
+    box.querySelector("#chk").onclick = check;
+    inp.onkeydown = e => { if (e.key === "Enter") check(); };
+  } else {
+    const picked = [], pool = shuffle(q.words.map((w, i) => ({ w, i })));
+    const draw = () => {
+      box.querySelector("#ans").innerHTML = picked.map((p, k) => `<button class="tile" data-k="${k}">${esc(p.w)}</button>`).join("") + (picked.length ? `<span class="tile" style="border:none">${esc(q.punct)}</span>` : `<span class="muted">下の単語をタップして並べる（もう一度タップで戻す）</span>`);
+      box.querySelector("#pool").innerHTML = pool.filter(p => !picked.includes(p)).map(p => `<button class="tile" data-i="${p.i}">${esc(p.w)}</button>`).join("");
+      box.querySelectorAll("#ans .tile[data-k]").forEach(b => b.onclick = () => { if (!answered) { picked.splice(+b.dataset.k, 1); draw(); } });
+      box.querySelectorAll("#pool .tile").forEach(b => b.onclick = () => { if (!answered) { picked.push(pool.find(p => p.i === +b.dataset.i)); draw(); } });
+    };
+    draw();
+    box.querySelector("#chk").onclick = () => {
+      if (picked.length !== q.words.length) { alert("全部の単語を並べてください"); return; }
+      const v = picked.map(p => p.w).join(" ");
+      finish(v === q.words.join(" "), v + q.punct);
+    };
+  }
+}
+function feedbackHtml(q, ok, userText, note) {
+  const st = sayText(q);
+  return `<div class="card ${ok ? "ok" : "ng"}">
+    <h3>${ok ? "⭕ 正解！" : "❌ おしい！"}</h3>
+    ${ok ? "" : `<div>あなたの答え：${esc(userText)}</div>`}
+    <div>正解：<b>${esc(correctText(q))}</b></div>
+    <div class="muted">${esc(q.explain || "")}</div>
+    ${note ? `<div class="note">${esc(note)}</div>` : ""}
+    ${st ? `<button class="say" style="margin-top:8px" data-say="${esc(st)}">🔊 正しい文を聞く</button>` : ""}</div>`;
+}
+function bindSay(root) { root.querySelectorAll("[data-say]").forEach(b => b.onclick = () => speak(b.dataset.say)); }
+
+// 問題をまとめて解く。opts.srs=true なら間違いを復習スケジュールに入れる。opts.onAnswer(item, ok) で個別処理も可。
+function runQuestions(title, items, opts, finish) {
+  let i = 0, correct = 0; const wrong = [];
+  const step = () => {
+    if (i >= items.length) return finish({ correct, total: items.length, wrong });
+    const it = items[i], q = it.q;
+    $app.innerHTML = `<div class="card"><div class="muted">${esc(title)}　${i + 1} / ${items.length}</div>
+      <div class="progress"><div style="width:${i / items.length * 100}%"></div></div><div id="qbox"></div></div><div id="fb"></div>`;
+    renderQuestion(document.getElementById("qbox"), q, (ok, text, note) => {
+      activity();
+      if (ok) correct++; else wrong.push(it);
+      if (opts.srs) { if (ok) srsRight(S.srs, it.qid, true); else srsWrong(S.srs, it.qid, { userText: text, added: today() }); }
+      if (opts.onAnswer) opts.onAnswer(it, ok);
+      save();
+      const fb = document.getElementById("fb");
+      fb.innerHTML = feedbackHtml(q, ok, text, note) + `<button class="primary" id="nx">${i + 1 < items.length ? "次へ" : "結果を見る"}</button>`;
+      bindSay(fb);
+      if (ok && sayText(q)) speak(sayText(q));
+      document.getElementById("nx").onclick = () => { i++; step(); };
+      fb.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    });
+  };
+  step();
+}
+function message(html, btn = "ホームへ", onClick = home) {
+  $app.innerHTML = `<div class="card">${html}<button class="primary" id="mb" style="margin-top:8px">${btn}</button></div>`;
+  document.getElementById("mb").onclick = onClick;
+}
+
+// ---------- その人に合わせた学習の順番 ----------
+const stage = id => (S.units[id] || {}).stage;
+const isPassed = id => ["pass", "fixed", "done"].includes(stage(id));
+function unitStatus(u) {
+  const st = stage(u.id), sc = S.placement && S.placement.scores[u.id];
+  if (st === "done") return { label: "完了", cls: "b-top" };
+  if (st === "fixed") return { label: "定着", cls: "b-good" };
+  if (st === "pass") return { label: "合格（定着チェック待ち）", cls: "b-good" };
+  if (sc === 0) return { label: "苦手", cls: "b-weak" };
+  if (sc === 1) return { label: "要復習", cls: "b-mid" };
+  if (sc === 2) return { label: "チェック○", cls: "b-none" };
+  return { label: "未学習", cls: "b-none" };
+}
+// チェックで落とした単元を教科書順に先に。そのあと残りを順番に。
+function studyPath() {
+  const sc = S.placement ? S.placement.scores : {};
+  const weak = CURRICULUM.filter(u => sc[u.id] !== undefined && sc[u.id] < 2);
+  return weak.concat(CURRICULUM.filter(u => !weak.includes(u)));
+}
+const nextUnit = () => studyPath().find(u => !isPassed(u.id));
+const checkDueUnits = () => CURRICULUM.filter(u => ["pass", "fixed"].includes(stage(u.id)) && S.units[u.id].checkDue && S.units[u.id].checkDue <= today());
+const readingOpen = r => r.needs.every(id => isPassed(id) || (S.placement && S.placement.scores[id] === 2));
+
+// ---------- ホーム ----------
+function home() {
+  if ("speechSynthesis" in window) speechSynthesis.cancel();
+  if (!S.placement) {
+    $app.innerHTML = `<div class="card"><h2>ようこそ！</h2>
+      <p>まず <b>実力チェック</b>（中学英語20単元・約10分）で、どこから抜けているかを調べます。結果から<b>あなたに合ったスタート地点と順番</b>を決めます。</p>
+      <p class="muted">できた単元は1問で次へ進むので、得意な人ほど早く終わります。わからない問題は「わからない」を押してください。それが一番役に立つ答えです。</p>
+      <button class="primary" id="go">実力チェックを始める</button>
+      <button class="sub" id="imp">💾 バックアップから復元する</button></div>`;
+    document.getElementById("go").onclick = placement;
+    document.getElementById("imp").onclick = backupView;
+    return;
+  }
+  const gDue = dueKeys(S.srs).length, wDue = dueKeys(S.words.items).length;
+  const checks = checkDueUnits(), nu = nextUnit();
+  if (S.words.newDate !== today()) { S.words.newDate = today(); S.words.newCount = 0; }
+  const wordsLeft = WORDS.length - S.words.next;
+  const openR = READINGS.filter(readingOpen), nextR = openR.find(r => !S.readings[r.id]);
+  const lockedR = READINGS.find(r => !readingOpen(r));
+
+  const untested = CURRICULUM.filter(u => S.placement.scores[u.id] === undefined).length;
+  let h = untested ? `<div class="card note" style="font-size:15px">🆕 実力チェックが<b>20単元版</b>になりました。まだ調べていない単元が${untested}個あります。<button class="sub" id="redo2">20単元版の実力チェックを受ける（約10分）</button></div>` : "";
+  h += `<div class="stats"><div><b>🔥${streak()}</b>連続日数</div><div><b>${minutesSince(1)}</b>今日（分）</div><div><b>${minutesSince(7)}</b>今週（分）</div></div>`;
+  h += `<div class="card next"><h3>今日やること（上から順に）</h3>`;
+  h += gDue + wDue ? `<div class="todo"><span class="t">🔁 <b>復習</b> ${gDue + wDue}問<div class="muted">忘れかけた問題・単語</div></span><button id="t-rev">始める</button></div>`
+                   : `<div class="todo"><span class="t">🔁 復習</span><span class="done">✅ 今日の分はなし</span></div>`;
+  checks.forEach((u, k) => h += `<div class="todo"><span class="t">🧪 <b>定着チェック</b><div class="muted">${esc(u.title)}（${CHECK_N}問）</div></span><button data-chk="${k}">始める</button></div>`);
+  h += nu ? `<div class="todo"><span class="t">📘 <b>新しい単元</b><div class="muted">${esc(nu.title)}</div></span><button id="t-les">始める</button></div>`
+          : `<div class="todo"><span class="t">📘 新しい単元</span><span class="done">🎉 全単元合格</span></div>`;
+  h += S.words.newCount < NEW_WORDS && wordsLeft > 0 ? `<div class="todo"><span class="t">🔤 <b>今日の単語</b> ${Math.min(NEW_WORDS, wordsLeft)}語</span><button id="t-wd">始める</button></div>`
+     : `<div class="todo"><span class="t">🔤 今日の単語</span>${wordsLeft > 0 ? `<button id="t-wd">もう10語</button>` : `<span class="done">全部覚えた</span>`}</div>`;
+  h += nextR ? `<div class="todo"><span class="t">📖 <b>読む練習</b><div class="muted">${esc(nextR.title)}</div></span><button id="t-rd">読む</button></div>`
+     : `<div class="todo"><span class="t">📖 読む練習<div class="muted">${lockedR ? "次の文章は「" + esc(unitById(lockedR.needs.find(id => !isPassed(id) && !(S.placement.scores[id] === 2))).title) + "」に合格すると読めます" : "全部読みました"}</div></span></div>`;
+  h += `</div>`;
+
+  const fixedN = CURRICULUM.filter(u => ["fixed", "done"].includes(stage(u.id))).length;
+  const passN = CURRICULUM.filter(u => isPassed(u.id)).length;
+  const learned = Object.keys(S.words.items).length, mastered = Object.values(S.words.items).filter(w => w.done).length;
+  h += `<div class="card"><h3>あなたの学習の順番</h3>
+    <div class="muted">合格 ${passN} ／ 定着 ${fixedN} ／ 全${CURRICULUM.length}単元　・　単語 ${learned}語（完全に覚えた ${mastered}語）　・　読んだ文章 ${Object.keys(S.readings).length}/${READINGS.length}</div>
+    ${studyPath().map(u => { const s = unitStatus(u); return `<div class="row"><span>${u === nu ? "👉 " : ""}${esc(u.title)}</span><span class="badge ${s.cls}">${s.label}</span></div>`; }).join("")}
+    <p class="muted">「合格」の3日後に定着チェック、さらに2週間後にもう一度チェックして「完了」です。</p></div>`;
+  h += `<button class="sub" id="m-note">📒 間違いノート（${Object.keys(S.srs).length}問）</button>
+        <button class="sub" id="m-words">🔤 単語帳（${learned}語）</button>
+        <button class="sub" id="m-read">📖 読む練習の一覧</button>
+        <button class="sub" id="m-units">📘 単元を選んで学ぶ</button>
+        <button class="sub" id="m-log">📈 学習の記録</button>
+        <button class="sub" id="m-bk">💾 バックアップ（記録の保存・復元）</button>
+        <button class="sub" id="m-redo">🔁 実力チェックをやり直す</button>
+        <button class="sub muted" id="m-reset">データをすべて消す</button>`;
+  $app.innerHTML = h;
+  const on = (id, f) => { const el = document.getElementById(id); if (el) el.onclick = f; };
+  on("t-rev", reviewAll); on("t-les", () => lesson(nu)); on("t-wd", wordsNew); on("t-rd", () => readView(nextR));
+  $app.querySelectorAll("[data-chk]").forEach(b => b.onclick = () => masteryCheck(checks[+b.dataset.chk]));
+  on("m-note", noteView); on("m-words", wordBook); on("m-read", readList); on("m-units", unitList); on("m-log", logView); on("m-bk", backupView); on("m-redo", placement); on("redo2", placement);
+  on("m-reset", () => { if (confirm("進捗・間違いノート・単語・記録をすべて消します。元に戻せません。よろしいですか？\n（先にバックアップをとっておくと安心です）")) { localStorage.removeItem(KEY); S = fresh(); home(); } });
+}
+
+// ---------- 実力チェック（できた単元は1問で次へ） ----------
+function placement() {
+  let ui = 0, k = 0; const scores = {}, rows = [];
+  const step = () => {
+    if (ui >= CURRICULUM.length) return placementResult(scores, rows);
+    const u = CURRICULUM[ui], q = u.placement[k];
+    $app.innerHTML = `<div class="card"><div class="muted">実力チェック　単元 ${ui + 1} / ${CURRICULUM.length}</div>
+      <div class="progress"><div style="width:${ui / CURRICULUM.length * 100}%"></div></div><div id="qbox"></div></div>
+      <button class="sub muted" id="quit">ここで中断してホームへ（結果は保存されません）</button>`;
+    document.getElementById("quit").onclick = home;
+    renderQuestion(document.getElementById("qbox"), q, (ok, text) => {
+      activity();
+      const qid = `p:${u.id}:${k}`;
+      rows.push({ q, ok, text });
+      if (ok) delete S.srs[qid]; else srsWrong(S.srs, qid, { userText: text, added: today() });
+      if (k === 0 && ok) { scores[u.id] = 2; ui++; }
+      else if (k === 0) k = 1;
+      else { scores[u.id] = ok ? 1 : 0; k = 0; ui++; }
+      step();
+    });
+  };
+  step();
+}
+function placementResult(scores, rows) {
+  S.placement = { date: today(), scores };
+  const good = Object.values(scores).filter(s => s === 2).length;
+  S.log.push({ date: today(), title: "実力チェック（できた単元）", score: good, of: CURRICULUM.length });
+  save();
+  const weak = CURRICULUM.filter(u => scores[u.id] < 2), first = nextUnit();
+  let h = `<div class="card"><h2>結果：20単元中 ${good} 単元クリア</h2>
+    ${weak.length ? `<p>あなたが<b>先に固める単元</b>（${weak.length}つ・この順番で進めます）：</p><ul>${weak.map(u => `<li>${esc(u.title)}　<span class="badge ${scores[u.id] ? "b-mid" : "b-weak"}">${scores[u.id] ? "要復習" : "苦手"}</span></li>`).join("")}</ul>` : `<p>チェックした範囲はすべてできています！</p>`}
+    ${first ? `<p>👉 最初は「<b>${esc(first.title)}</b>」から始めましょう。</p>` : ""}
+    <button class="primary" id="h">ホームへ</button></div>`;
+  h += `<div class="card"><h3>答え合わせ</h3>${rows.map(r => `<div class="row"><div>${r.ok ? "⭕" : "❌"} ${esc(r.q.q)}<div class="muted">正解：${esc(correctText(r.q))}${r.ok ? "" : "　／　あなた：" + esc(r.text)}</div></div></div>`).join("")}
+    <p class="muted">間違えた問題は「間違いノート」に入り、明日から復習に出てきます。</p></div>`;
+  $app.innerHTML = h;
+  document.getElementById("h").onclick = home;
+}
+
+// ---------- 単元の学習 ----------
+function explainHtml(u) {
+  return `<div class="card"><div class="muted">単元</div><h2>${esc(u.title)}</h2>${u.explain.map(p => `<p>${p}</p>`).join("")}</div>
+    <div class="card"><h3>例文（🔊で読み上げ。声に出してまねしよう）</h3>
+    ${u.examples.map(([en, ja]) => `<div class="row"><div><b>${esc(en)}</b><div class="muted">${esc(ja)}</div></div><button class="say" data-say="${esc(en)}">🔊</button></div>`).join("")}</div>`;
+}
+function lesson(u) {
+  $app.innerHTML = explainHtml(u) + `<button class="primary" id="go">確認問題へ（${LESSON_N}問・${Math.ceil(LESSON_N * 0.8)}問以上で合格）</button>`;
+  bindSay($app);
+  document.getElementById("go").onclick = () => {
+    const items = pick(u.questions.map((q, i) => ({ qid: `q:${u.id}:${i}`, q })), LESSON_N);
+    runQuestions(u.title + " の確認問題", items, { srs: true }, res => lessonResult(u, res));
+  };
+}
+function lessonResult(u, res) {
+  const pass = res.correct >= Math.ceil(res.total * 0.8);
+  const r = S.units[u.id] || { tries: 0 };
+  r.tries = (r.tries || 0) + 1; r.best = Math.max(r.best || 0, res.correct);
+  if (pass && !isPassed(u.id)) { r.stage = "pass"; r.passDate = today(); r.checkDue = addDays(today(), 3); }
+  S.units[u.id] = r;
+  S.log.push({ date: today(), title: u.title, score: res.correct, of: res.total });
+  save();
+  message(`<h2>${res.correct} / ${res.total} 問正解</h2>
+    <p>${pass ? `🎉 合格です！<br><b>3日後（${md(r.checkDue || addDays(today(), 3))}）</b>に定着チェックがあります。そこでも8割とれたら「定着」です。` : "あと少し！ 間違えた問題は間違いノートに入りました。明日もう一度この単元をやりましょう（問題は毎回少し変わります）。"}</p>
+    <p class="muted">今日の仕上げ：ノートに、間違えた文を正しい形で書いて、3回声に出して読もう。</p>`);
+}
+function masteryCheck(u) {
+  const items = pick(u.questions.map((q, i) => ({ qid: `q:${u.id}:${i}`, q })), CHECK_N);
+  runQuestions("定着チェック：" + u.title, items, { srs: true }, res => {
+    const r = S.units[u.id], ok = res.correct >= Math.ceil(res.total * 0.8);
+    let msg;
+    if (ok && r.stage === "pass") { r.stage = "fixed"; r.checkDue = addDays(today(), 14); msg = `💪 定着しました！ 2週間後（${md(r.checkDue)}）に最後のチェックがあります。`; }
+    else if (ok) { r.stage = "done"; r.checkDue = null; msg = "🏆 この単元は「完了」です！ もう忘れません。"; }
+    else { r.checkDue = addDays(today(), 3); msg = `少し忘れていました。説明をもう一度読んでおきましょう。3日後（${md(r.checkDue)}）にもう一度チェックします。`; }
+    S.log.push({ date: today(), title: "定着チェック：" + u.title, score: res.correct, of: res.total });
+    save();
+    message(`<h2>${res.correct} / ${res.total} 問正解</h2><p>${msg}</p>`, ok ? "ホームへ" : "説明を読み直す", ok ? home : () => { $app.innerHTML = explainHtml(u) + `<button class="primary" id="h">ホームへ</button>`; bindSay($app); document.getElementById("h").onclick = home; });
+  });
+}
+function unitList() {
+  $app.innerHTML = `<div class="card"><h2>📘 単元を選んで学ぶ</h2><p class="muted">おすすめの順番はホームの「今日やること」です。苦手なところを先に読み直したいときに使ってください。</p>
+    ${CURRICULUM.map(u => { const s = unitStatus(u); return `<div class="row"><span>${esc(u.title)} <span class="badge ${s.cls}">${s.label}</span></span><button data-u="${u.id}">学ぶ</button></div>`; }).join("")}</div>`;
+  $app.querySelectorAll("[data-u]").forEach(b => b.onclick = () => lesson(unitById(b.dataset.u)));
+}
+
+// ---------- 復習（文法の間違い → 単語） ----------
+function reviewAll() {
+  const g = dueKeys(S.srs).slice(0, 20).map(qid => ({ qid, q: getQ(qid) })).filter(x => x.q);
+  const after = gres => wordReview(dueKeys(S.words.items).slice(0, 30), wres => {
+    const c = (gres ? gres.correct : 0) + (wres ? wres.correct : 0), t = (gres ? gres.total : 0) + (wres ? wres.total : 0);
+    S.log.push({ date: today(), title: "復習", score: c, of: t }); save();
+    message(`<h2>復習：${c} / ${t} 問正解</h2><p class="muted">正解した問題は、次はもっと先（3日後→7日後→…）に出てきます。間違えた問題は明日また出ます。</p>`);
+  });
+  if (g.length) runQuestions("復習（文法）", g, { srs: true }, after); else after(null);
+}
+
+// ---------- 単語 ----------
+function wordQs(idx, mode) {
+  const w = WORDS[idx];
+  if (mode === "meaning") {
+    const others = pick(WORDS.filter(x => x.ja !== w.ja), 3).map(x => x.ja);
+    const opts = shuffle([w.ja, ...others]);
+    return { type: "choice", q: `「${w.en}」の意味は？`, options: opts, answer: opts.indexOf(w.ja), explain: `${w.en} ＝ ${w.ja}`, say: w.en, listen: w.en };
+  }
+  return { type: "input", q: `「${w.ja}」を英語で書くと？`, answers: [w.en], explain: `${w.ja} ＝ ${w.en}`, say: w.en, listen: w.en };
+}
+function wordsNew() {
+  if (S.words.newDate !== today()) { S.words.newDate = today(); S.words.newCount = 0; }
+  const start = S.words.next, idxs = []; for (let i = start; i < Math.min(start + NEW_WORDS, WORDS.length); i++) idxs.push(i);
+  if (!idxs.length) return message("<h2>単語リストを全部学びました！</h2>");
+  $app.innerHTML = `<div class="card"><h2>🔤 今日の単語（${idxs.length}語）</h2><p class="muted">🔊で発音を聞いて、声に出して読もう。覚えたら練習へ。</p>
+    ${idxs.map(i => `<div class="row"><div><b>${esc(WORDS[i].en)}</b>　<span class="muted">${esc(WORDS[i].ja)}</span></div><button class="say" data-say="${esc(WORDS[i].en)}">🔊</button></div>`).join("")}</div>
+    <button class="primary" id="go">練習する（意味 → つづり）</button>`;
+  bindSay($app);
+  document.getElementById("go").onclick = () => {
+    const items = shuffle(idxs).map(i => ({ qid: "w" + i, q: wordQs(i, "meaning") })).concat(shuffle(idxs).map(i => ({ qid: "w" + i, q: wordQs(i, "spell") })));
+    runQuestions("今日の単語", items, {}, res => {
+      idxs.forEach(i => { S.words.items[i] = { box: 0, due: addDays(today(), INT[0]), done: false }; });
+      S.words.next = start + idxs.length; S.words.newCount += idxs.length;
+      S.log.push({ date: today(), title: "新しい単語", score: res.correct, of: res.total }); save();
+      message(`<h2>${res.correct} / ${res.total} 問正解</h2><p>${idxs.length}語を単語帳に入れました。<b>明日</b>から復習に出てきます（1日後→3日後→7日後→14日後→30日後）。</p>`);
+    });
+  };
+}
+// 覚えたての単語は「意味を選ぶ」、慣れてきたら「つづりを書く」で復習
+function wordReview(keys, finish) {
+  if (!keys.length) return finish(null);
+  const items = shuffle(keys).map(k => ({ qid: "w" + k, k, q: wordQs(+k, S.words.items[k].box < 2 ? "meaning" : "spell") }));
+  runQuestions("復習（単語）", items, { onAnswer: (it, ok) => ok ? srsRight(S.words.items, it.k, false) : srsWrong(S.words.items, it.k) }, finish);
+}
+function wordBook() {
+  const keys = Object.keys(S.words.items).map(Number).sort((a, b) => a - b);
+  $app.innerHTML = `<div class="card"><h2>🔤 単語帳（${keys.length}語）</h2>
+    ${keys.length ? keys.map(k => { const it = S.words.items[k]; return `<div class="row"><div><b>${esc(WORDS[k].en)}</b>　<span class="muted">${esc(WORDS[k].ja)}</span></div><span class="badge ${it.done ? "b-top" : "b-none"}">${it.done ? "覚えた" : "次 " + md(it.due)}</span><button class="say" data-say="${esc(WORDS[k].en)}">🔊</button></div>`; }).join("") : `<p class="muted">まだありません。ホームの「今日の単語」から始めましょう。</p>`}</div>`;
+  bindSay($app);
+}
+
+// ---------- 読む練習 ----------
+const plain = s => s.replace(/\{[SV]\|([^}]*)\}/g, "$1");
+const marked = s => esc(s).replace(/\{([SV])\|([^}]*)\}/g, (m, t, x) => `<span class="${t.toLowerCase()}">${x}</span>`);
+function readList() {
+  $app.innerHTML = `<div class="card"><h2>📖 読む練習</h2><p class="muted">習った文法だけで読める短い英文です。必要な単元に合格すると読めるようになります。</p>
+    ${READINGS.map(r => { const open = readingOpen(r), rec = S.readings[r.id]; return `<div class="row"><div>${open ? "" : "🔒 "}${esc(r.title)}<div class="muted">必要：${r.needs.map(id => esc(unitById(id).title.split("（")[0])).join("・")}</div></div>${open ? `<button data-r="${r.id}">${rec ? "もう一度" : "読む"}</button>` : ""}</div>`; }).join("")}</div>`;
+  $app.querySelectorAll("[data-r]").forEach(b => b.onclick = () => readView(READINGS.find(r => r.id === b.dataset.r)));
+}
+function readView(r) {
+  $app.innerHTML = `<div class="card"><h2>📖 ${esc(r.title)}</h2>
+      <p class="muted">① まず日本語を見ずに読む　② わからない文は「骨組み」で <span style="color:var(--s)">主語</span> と <span style="color:var(--v)">動詞</span> を見つける　③ それでもだめなら「訳」</p>
+      <button id="sv">骨組みを見る（主語・動詞に色）</button> <button id="all" class="say" data-say="${esc(r.sentences.map(s => plain(s[0])).join(" "))}">🔊 全文</button>
+      <div id="body" style="margin-top:10px">${r.sentences.map(([en, ja], i) => `<div class="row"><div><div class="sent">${marked(en)}</div><div class="ja" id="ja${i}">${esc(ja)}</div></div><span style="flex-shrink:0"><button class="say" data-say="${esc(plain(en))}">🔊</button> <button class="say" data-ja="${i}">訳</button></span></div>`).join("")}</div></div>
+    <div class="card"><h3>単語メモ</h3>${r.glossary.map(([en, ja]) => `<div class="row"><b>${esc(en)}</b><span class="muted">${esc(ja)}</span></div>`).join("")}</div>
+    <button class="primary" id="go">内容の問題へ（${r.questions.length}問）</button>`;
+  bindSay($app);
+  document.getElementById("sv").onclick = () => document.getElementById("body").classList.toggle("sv");
+  $app.querySelectorAll("[data-ja]").forEach(b => b.onclick = () => document.getElementById("ja" + b.dataset.ja).classList.toggle("show"));
+  document.getElementById("go").onclick = () => runQuestions(r.title, r.questions.map((q, i) => ({ qid: `r:${r.id}:${i}`, q })), {}, res => {
+    S.readings[r.id] = { date: today(), best: Math.max(res.correct, (S.readings[r.id] || {}).best || 0), of: res.total };
+    S.log.push({ date: today(), title: "読む：" + r.title, score: res.correct, of: res.total }); save();
+    message(`<h2>${res.correct} / ${res.total} 問正解</h2><p class="muted">仕上げに、🔊「全文」を聞きながら声に出して読んでみよう。</p>`, "もう一度本文を見る", () => readView(r));
+  });
+}
+
+// ---------- 間違いノート ----------
+function noteView() {
+  const keys = Object.keys(S.srs).filter(k => getQ(k)).sort((a, b) => S.srs[a].due < S.srs[b].due ? -1 : 1);
+  $app.innerHTML = `<div class="card"><h2>📒 間違いノート（${keys.length}問）</h2>
+    <p class="muted">間違えた問題は 1日後→3日後→7日後→14日後→30日後 に出し直します。5回続けて正解するとノートから卒業です。</p>
+    ${keys.length ? keys.map(k => { const q = getQ(k), it = S.srs[k], st = sayText(q); return `<div class="row"><div>${esc(q.q)}<div class="muted">正解：<b>${esc(correctText(q))}</b>　／　あなた：${esc(it.userText || "")}<br>次の復習：${md(it.due)}</div></div>${st ? `<button class="say" data-say="${esc(st)}">🔊</button>` : ""}</div>`; }).join("") : `<p class="muted">間違えた問題はありません。</p>`}</div>
+    ${keys.length ? `<button class="primary" id="rv">全部いま解き直す</button>` : ""}`;
+  bindSay($app);
+  if (keys.length) document.getElementById("rv").onclick = () => runQuestions("間違いノート", keys.map(k => ({ qid: k, q: getQ(k) })), { srs: true }, res => {
+    S.log.push({ date: today(), title: "間違いノート", score: res.correct, of: res.total }); save();
+    message(`<h2>${res.correct} / ${res.total} 問正解</h2>`);
+  });
+}
+
+// ---------- 記録 ----------
+function logView() {
+  const days = []; for (let i = 13; i >= 0; i--) days.push(addDays(today(), -i));
+  const mins = days.map(d => Math.round(((S.days[d] || {}).sec || 0) / 60)), max = Math.max(30, ...mins);
+  $app.innerHTML = `<div class="card"><h2>📈 学習の記録</h2>
+    <div class="stats"><div><b>🔥${streak()}</b>連続日数</div><div><b>${minutesSince(7)}</b>今週（分）</div><div><b>${Object.keys(S.days).length}</b>学習した日</div></div>
+    <h3>この2週間（分）</h3><div class="bars">${mins.map(m => `<div style="height:${m / max * 100}%" title="${m}分"></div>`).join("")}</div>
+    <div class="barlabels">${days.map((d, i) => `<span>${i % 2 ? "" : md(d)}</span>`).join("")}</div></div>
+    <div class="card"><h3>これまでの記録</h3>${S.log.length ? S.log.slice().reverse().map(l => `<div class="row"><span>${md(l.date)}　${esc(l.title)}</span><span>${l.score} / ${l.of}</span></div>`).join("") : `<p class="muted">まだ記録がありません。</p>`}</div>`;
+}
+
+// ---------- バックアップ ----------
+function backupView() {
+  $app.innerHTML = `<div class="card"><h2>💾 バックアップ</h2>
+    <p>記録はこのブラウザの中だけに保存されています。ブラウザのデータを消すと記録も消えるので、ときどきファイルに保存しておきましょう。別のパソコンやスマホに移すときにも使えます。</p>
+    <button class="primary" id="ex">記録をファイルに保存する</button>
+    <p class="muted" style="margin-top:16px">保存したファイルから戻す（今の記録は上書きされます）：</p>
+    <input type="file" id="im" accept=".json,application/json"></div>`;
+  document.getElementById("ex").onclick = () => {
+    const blob = new Blob([JSON.stringify(S, null, 1)], { type: "application/json" });
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `eigo-backup-${today()}.json`; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  };
+  document.getElementById("im").onchange = e => {
+    const f = e.target.files[0]; if (!f) return;
+    f.text().then(t => {
+      let d; try { d = JSON.parse(t); } catch (err) { return alert("ファイルを読めませんでした"); }
+      if (!d || typeof d !== "object" || !("placement" in d)) return alert("このアプリのバックアップファイルではないようです");
+      if (!confirm("今の記録を、このファイルの内容で上書きします。よろしいですか？")) return;
+      S = migrate(d); save(); home();
+    });
+  };
+}
+
+home();
+// オフライン対応（https か localhost のときだけ動く）
+if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
+  navigator.serviceWorker.register("sw.js").catch(() => {});
+}
+</script>
+</body>
+</html>
