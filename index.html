@@ -61,6 +61,7 @@
   .hideEn .row { cursor:pointer; }
   .tips p { margin:6px 0; } .tips table td { text-align:left; }
   .fbja { background:#fff; border-radius:8px; padding:6px 8px; margin:6px 0; font-size:15px; }
+  .todo.fin { opacity:.75; } .todo.fin b { color:var(--main); } button.mini { font-size:13px; padding:6px 10px; }
   .kn { color:#8a6d1f; font-size:0.82em; } td .kn { display:block; font-size:11px; line-height:1.2; }
   td small { display:block; font-size:11px; color:var(--sub, #666); line-height:1.2; }
   .tips table, .card table { width:100%; font-size:14px; } td, th { vertical-align:top; } th { white-space:nowrap; font-size:13px; }
@@ -89,7 +90,7 @@
 "use strict";
 const KEY = "eigo-yarinaoshi-v1";
 const INT = [1, 3, 7, 14, 30];          // 復習の間隔（日）：1日後→3日後→7日後→14日後→30日後
-const LESSON_N = 8, CHECK_N = 5, NEW_WORDS = 10;
+const LESSON_N = 10, CHECK_N = 6, NEW_WORDS = 10;  // 確認問題10問（8問以上で合格）・定着チェック6問（5問以上）
 const $app = document.getElementById("app");
 document.getElementById("homeBtn").onclick = () => home();
 
@@ -358,6 +359,9 @@ const activeDaily = () => Object.keys(S.daily || {}).filter(id => DAILY[id] && !
 const DRILL_N = 8, PRACT_WAIT = 2;
 // テストに合格した唱えものの「実用編」：due＝出てくる日
 const practicals = () => Object.values(window.PRACTICAL || {}).filter(p => S.daily && S.daily[p.from] && S.daily[p.from].passed && !isPassed(p.id));
+// 今日やったことの記録（ホームのチェック用）。2週間より前は消す。
+function todayDone() { S.done = S.done || {}; const d = today(); Object.keys(S.done).forEach(k => { if (k < addDays(d, -14)) delete S.done[k]; }); return S.done[d] = S.done[d] || {}; }
+function markDone(key, val) { const t = todayDone(); if (Array.isArray(t[key])) t[key].push(val); else t[key] = val; }
 function addAsk(where, q, extra) { S.asks = S.asks || []; S.asks.push(Object.assign({ date: today(), where, q }, extra || {})); save(); }
 
 // 問題をまとめて解く。opts.srs=true なら間違いを復習スケジュールに入れる。opts.onAnswer(item, ok) で個別処理も可。
@@ -474,21 +478,33 @@ function home() {
   let h = untested ? `<div class="card note" style="font-size:15px">🆕 新しい単元が増えました。まだ実力チェックしていない単元が${untested}個あります。<button class="sub" id="redo2">増えた単元だけチェックする（${untested * 2}問以内・約${Math.max(2, untested)}分）</button></div>` : "";
   h += `<div id="acct">${accountHtml()}</div><div class="stats"><div><b>🔥${streak()}</b>連続日数</div><div><b>${minutesSince(1)}</b>今日（分）</div><div><b>${minutesSince(7)}</b>今週（分）</div></div>`;
   if ((S.settings || {}).deviceVoice && "speechSynthesis" in window && speechSynthesis.getVoices().length && !enVoices().length) h += `<div class="card note" style="font-size:15px">🔇 <b>この端末には英語の読み上げ音声がありません。</b>🔊の発音が変になります。<button class="sub" id="voicefix">直し方を見る</button></div>`;
-  h += `<div class="card next"><h3>今日やること（上から順に）</h3>`;
-  h += gDue + wDue ? `<div class="todo"><span class="t">🔁 <b>復習</b> ${gDue + wDue}問<div class="muted">忘れかけた問題・単語</div></span><button id="t-rev">始める</button></div>`
-                   : `<div class="todo"><span class="t">🔁 復習</span><span class="done">✅ 今日の分はなし</span></div>`;
+  // 今日やること：やったものには ✅ を付ける
+  const td = todayDone(), rows = [];
+  const row = (done, html) => rows.push({ done, html: `<div class="todo${done ? " fin" : ""}">${html}</div>` });
+  if (gDue + wDue) row(false, `<span class="t">🔁 <b>復習</b> ${gDue + wDue}問<div class="muted">${td.review ? "まだ残っています" : "忘れかけた問題・単語"}</div></span><button id="t-rev">始める</button>`);
+  else if (td.review) row(true, `<span class="t">✅ <b>復習</b><div class="muted">今日の分は完了（${td.review.score}/${td.review.of}問正解）</div></span>`);
+  else row(true, `<span class="t">✅ 復習<div class="muted">今日の分はなし</div></span>`);
   activeDaily().forEach(id => { const d = S.daily[id], doneToday = d.done.includes(today());
-    h += `<div class="todo"><span class="t">🗣 <b>毎日：${esc(DAILY[id].title)}</b><div class="muted">${d.done.length}日目${d.done.length >= DAILY_DAYS ? "・そろそろ覚えたか試そう" : ""}</div></span>${doneToday ? `<span class="done">✅ 今日はOK</span>` : `<button data-daily="${id}">やる</button>`}</div>`; });
-  practicals().forEach(p => { const due = S.daily[p.from].practicalDue;
-    h += due <= today() ? `<div class="todo"><span class="t">📗 <b>実用編</b><div class="muted">${esc(p.title.replace("実用編：", ""))}</div></span><button data-prac="${p.id}">始める</button></div>`
-                        : `<div class="todo"><span class="t">📗 実用編<div class="muted">${esc(p.title.replace("実用編：", ""))}（${md(due)}から）</div></span><span class="done">準備中</span></div>`; });
-  checks.forEach((u, k) => h += `<div class="todo"><span class="t">🧪 <b>定着チェック</b><div class="muted">${esc(u.title)}（${CHECK_N}問）</div></span><button data-chk="${k}">始める</button></div>`);
-  h += nu ? `<div class="todo"><span class="t">📘 <b>新しい単元</b><div class="muted">${esc(nu.title)}</div></span><button id="t-les">始める</button></div>`
-          : `<div class="todo"><span class="t">📘 新しい単元</span><span class="done">🎉 全単元合格</span></div>`;
-  h += S.words.newCount < NEW_WORDS && wordsLeft > 0 ? `<div class="todo"><span class="t">🔤 <b>今日の単語</b> ${Math.min(NEW_WORDS, wordsLeft)}語</span><button id="t-wd">始める</button></div>`
-     : `<div class="todo"><span class="t">🔤 今日の単語</span>${wordsLeft > 0 ? `<button id="t-wd">もう10語</button>` : `<span class="done">全部覚えた</span>`}</div>`;
-  h += nextR ? `<div class="todo"><span class="t">📖 <b>読む練習</b><div class="muted">${esc(nextR.title)}</div></span><button id="t-rd">読む</button></div>`
-     : `<div class="todo"><span class="t">📖 読む練習<div class="muted">${lockedR ? "次の文章は「" + esc(unitById(lockedR.needs.find(id => !isPassed(id) && !(S.placement.scores[id] === 2))).title) + "」に合格すると読めます" : "全部読みました"}</div></span></div>`;
+    row(doneToday, `<span class="t">${doneToday ? "✅" : "🗣"} <b>毎日：${esc(DAILY[id].title)}</b><div class="muted">${d.done.length}日目${doneToday ? "・今日はOK" : ""}${d.done.length >= DAILY_DAYS ? "・そろそろ覚えたか試そう" : ""}</div></span>${doneToday ? `<button data-daily="${id}" class="mini">もう一回</button>` : `<button data-daily="${id}">やる</button>`}`); });
+  if (td.prac) row(true, `<span class="t">✅ <b>実用編</b><div class="muted">${esc(td.prac.title.replace("実用編：", ""))}（${td.prac.score}/${td.prac.of}${td.prac.pass ? "・合格" : ""}）</div></span>`);
+  practicals().forEach(p => { if (td.prac && td.prac.id === p.id) return; const due = S.daily[p.from].practicalDue;
+    if (due <= today()) row(false, `<span class="t">📗 <b>実用編</b><div class="muted">${esc(p.title.replace("実用編：", ""))}</div></span><button data-prac="${p.id}">始める</button>`);
+    else rows.push({ done: null, html: `<div class="todo"><span class="t">📗 実用編<div class="muted">${esc(p.title.replace("実用編：", ""))}（${md(due)}から）</div></span><span class="done">準備中</span></div>` }); });
+  (td.checks || []).forEach(c => row(true, `<span class="t">✅ <b>定着チェック</b><div class="muted">${esc(c.title)}（${c.score}/${c.of}）</div></span>`));
+  checks.forEach((u, k) => row(false, `<span class="t">🧪 <b>定着チェック</b><div class="muted">${esc(u.title)}（${CHECK_N}問）</div></span><button data-chk="${k}">始める</button>`));
+  if (td.lesson) row(true, `<span class="t">✅ <b>新しい単元</b><div class="muted">${esc(td.lesson.title)}（${td.lesson.score}/${td.lesson.of}・${td.lesson.pass ? "合格！" : "明日もう一度"}）</div></span>${nu ? `<button id="t-les" class="mini">${td.lesson.pass ? "次の単元も" : "もう一度"}</button>` : ""}`);
+  else if (nu) row(false, `<span class="t">📘 <b>新しい単元</b><div class="muted">${esc(nu.title)}</div></span><button id="t-les">始める</button>`);
+  else row(true, `<span class="t">🎉 新しい単元<div class="muted">全単元合格</div></span>`);
+  const wDone = S.words.newCount >= NEW_WORDS || wordsLeft <= 0;
+  row(wDone, wDone ? `<span class="t">✅ <b>今日の単語</b><div class="muted">${wordsLeft > 0 ? `${S.words.newCount}語 完了` : "全部覚えた"}</div></span>${wordsLeft > 0 ? `<button id="t-wd" class="mini">もう10語</button>` : ""}`
+                   : `<span class="t">🔤 <b>今日の単語</b> ${Math.min(NEW_WORDS - S.words.newCount, wordsLeft)}語</span><button id="t-wd">始める</button>`);
+  if (td.read) row(true, `<span class="t">✅ <b>読む練習</b><div class="muted">${esc(td.read.title)}（${td.read.score}/${td.read.of}）</div></span>${nextR ? `<button id="t-rd" class="mini">次も読む</button>` : ""}`);
+  else if (nextR) row(false, `<span class="t">📖 <b>読む練習</b><div class="muted">${esc(nextR.title)}</div></span><button id="t-rd">読む</button>`);
+  else rows.push({ done: null, html: `<div class="todo"><span class="t">📖 読む練習<div class="muted">${lockedR ? "次の文章は「" + esc(unitById(lockedR.needs.find(id => !isPassed(id) && !(S.placement.scores[id] === 2))).title) + "」に合格すると読めます" : "全部読みました"}</div></span></div>` });
+  const nDone = rows.filter(r => r.done === true).length, nAll = rows.filter(r => r.done !== null).length;
+  h += `<div class="card next"><h3>今日やること（上から順に）　<span class="${nDone === nAll ? "done" : "muted"}" style="font-size:15px">${nDone} / ${nAll} ✅</span></h3>`;
+  if (nDone === nAll) h += `<div class="note" style="margin-bottom:8px">🎉 今日やることは全部おわりました！ おつかれさま。</div>`;
+  h += rows.map(r => r.html).join("");
   if (!S.guideSeen) h += `<div class="todo"><span class="t">📖 <b>はじめに：勉強のしかた</b><div class="muted">覚え方と、効率のいいやり方（3分）</div></span><button id="t-guide">読む</button></div>`;
   if ((S.asks || []).length) h += `<div class="todo"><span class="t">❓ <b>コーチに聞くこと</b> ${S.asks.length}件<div class="muted">チャットで「記録見て」と送ってね</div></span><button id="t-asks">見る</button></div>`;
   h += `</div>`;
@@ -606,6 +622,7 @@ function lessonResult(u, res) {
   if (pass && !isPassed(u.id)) { r.stage = "pass"; r.passDate = today(); r.checkDue = addDays(today(), 3); }
   S.units[u.id] = r;
   S.log.push({ date: today(), title: u.title, score: res.correct, of: res.total });
+  const td = todayDone(); td[u.id.startsWith("x") ? "prac" : "lesson"] = { id: u.id, title: u.title, score: res.correct, of: res.total, pass };
   save();
   message(`<h2>${res.correct} / ${res.total} 問正解</h2>
     <p>${pass ? `🎉 合格です！<br><b>3日後（${md(r.checkDue || addDays(today(), 3))}）</b>に定着チェックがあります。そこでも8割とれたら「定着」です。` : "あと少し！ 間違えた問題は間違いノートに入りました。明日もう一度この単元をやりましょう（問題は毎回少し変わります）。"}</p>
@@ -620,6 +637,7 @@ function masteryCheck(u) {
     else if (ok) { r.stage = "done"; r.checkDue = null; msg = "🏆 この単元は「完了」です！ もう忘れません。"; }
     else { r.checkDue = addDays(today(), 3); msg = `少し忘れていました。説明をもう一度読んでおきましょう。3日後（${md(r.checkDue)}）にもう一度チェックします。`; }
     S.log.push({ date: today(), title: "定着チェック：" + u.title, score: res.correct, of: res.total });
+    const td = todayDone(); (td.checks = td.checks || []).push({ title: u.title, score: res.correct, of: res.total });
     save();
     message(`<h2>${res.correct} / ${res.total} 問正解</h2><p>${msg}</p>`, ok ? "ホームへ" : "説明を読み直す", ok ? home : () => { $app.innerHTML = explainHtml(u) + `<button class="primary" id="h">ホームへ</button>`; bindExplain(u); document.getElementById("h").onclick = home; });
   });
@@ -635,7 +653,7 @@ function reviewAll() {
   const g = dueKeys(S.srs).slice(0, 20).map(qid => ({ qid, q: getQ(qid) })).filter(x => x.q);
   const after = gres => wordReview(dueKeys(S.words.items).slice(0, 30), wres => {
     const c = (gres ? gres.correct : 0) + (wres ? wres.correct : 0), t = (gres ? gres.total : 0) + (wres ? wres.total : 0);
-    S.log.push({ date: today(), title: "復習", score: c, of: t }); save();
+    S.log.push({ date: today(), title: "復習", score: c, of: t }); todayDone().review = { score: c, of: t }; save();
     message(`<h2>復習：${c} / ${t} 問正解</h2><p class="muted">正解した問題は、次はもっと先（3日後→7日後→…）に出てきます。間違えた問題は明日また出ます。</p>`);
   });
   if (g.length) runQuestions("復習（文法）", g, { srs: true }, after); else after(null);
@@ -701,6 +719,7 @@ function readView(r) {
   document.getElementById("sv").onclick = () => document.getElementById("body").classList.toggle("sv");
   $app.querySelectorAll("[data-ja]").forEach(b => b.onclick = () => document.getElementById("ja" + b.dataset.ja).classList.toggle("show"));
   document.getElementById("go").onclick = () => runQuestions(r.title, r.questions.map((q, i) => ({ qid: `r:${r.id}:${i}`, q })), {}, res => {
+    todayDone().read = { title: r.title, score: res.correct, of: res.total };
     S.readings[r.id] = { date: today(), best: Math.max(res.correct, (S.readings[r.id] || {}).best || 0), of: res.total };
     S.log.push({ date: today(), title: "読む：" + r.title, score: res.correct, of: res.total }); save();
     message(`<h2>${res.correct} / ${res.total} 問正解</h2><p class="muted">仕上げに、🔊「全文」を聞きながら声に出して読んでみよう。</p>`, "もう一度本文を見る", () => readView(r));
