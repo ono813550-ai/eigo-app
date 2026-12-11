@@ -60,6 +60,9 @@
   .hideEn .en, .hideEn .kana { visibility:hidden; } .hideEn .row.shown .en, .hideEn .row.shown .kana { visibility:visible; }
   .hideEn .row { cursor:pointer; }
   .tips p { margin:6px 0; } .tips table td { text-align:left; }
+  .kn { color:#8a6d1f; font-size:0.82em; } td .kn { display:block; font-size:11px; line-height:1.2; }
+  td small { display:block; font-size:11px; color:var(--sub, #666); line-height:1.2; }
+  .tips table, .card table { width:100%; font-size:14px; } td, th { vertical-align:top; } th { white-space:nowrap; font-size:13px; }
   textarea { width:100%; font:inherit; font-size:16px; padding:10px; border:1px solid var(--line); border-radius:10px; min-height:70px; }
   .guide h3 { margin-top:14px; }
   table { border-collapse:collapse; } td, th { border:1px solid var(--line); padding:2px 6px; text-align:center; }
@@ -274,6 +277,13 @@ function feedbackHtml(q, ok, userText, note) {
     ${st ? `<button class="say" style="margin-top:8px" data-say="${esc(st)}">🔊 正しい文を聞く</button>` : ""}
     <button class="say" style="margin-top:8px" id="askq">❓ ここがわからない（コーチに聞く）</button></div>`;
 }
+// 説明・コツの中の（カタカナの読み方）を小さく表示。表の中では改行して下に出す。設定でカタカナをオフにすると消す。
+const KANA_RE = "（([ァ-ヶー・ 　／]+)）";
+function fmtKana(html) {
+  if (!showKana()) return html.replace(new RegExp(KANA_RE, "g"), "");
+  return html.replace(new RegExp("(<td>[^<]*?)" + KANA_RE + "(<br>)?", "g"), '$1<span class="kn">$2</span>')
+             .replace(new RegExp(KANA_RE, "g"), '<span class="kn">（$1）</span>');
+}
 function bindSay(root) { root.querySelectorAll("[data-say]").forEach(b => b.onclick = () => speak(b.dataset.say)); }
 const showKana = () => !S.settings || S.settings.kana !== false;
 const wKana = en => (window.WORD_KANA || {})[en] || "";
@@ -459,8 +469,8 @@ function placementResult(scores, rows, part) {
 // ---------- 単元の学習 ----------
 function explainHtml(u) {
   const tips = (window.TIPS || {})[u.id] || [];
-  return `<div class="card"><div class="muted">単元　①説明を読む</div><h2>${esc(u.title)}</h2>${u.explain.map(p => `<p>${p}</p>`).join("")}</div>
-    ${tips.length ? `<div class="card tips"><h3>💡 覚え方のコツ　②</h3>${tips.map(t => `<p>・${t}</p>`).join("")}${(window.DAILY || {})[u.id] ? `<div class="note">📌「${esc(DAILY[u.id].title)}」は、ホームの「今日やること」に<b>毎日自動で出ます</b>。単元に戻らなくても大丈夫です。覚えたと思ったら「覚えたか試す」テストを受けて、合格すると<b>実用編</b>（会話で使う練習）に進めます。</div>` : ""}</div>` : ""}
+  return `<div class="card"><div class="muted">単元　①説明を読む</div><h2>${esc(u.title)}</h2>${u.explain.map(p => `<p>${fmtKana(p)}</p>`).join("")}</div>
+    ${tips.length ? `<div class="card tips"><h3>💡 覚え方のコツ　②</h3>${tips.map(t => `<p>${t.startsWith("<table") ? "" : "・"}${fmtKana(t)}</p>`).join("")}${(window.DAILY || {})[u.id] ? `<div class="note">📌「${esc(DAILY[u.id].title)}」は、ホームの「今日やること」に<b>毎日自動で出ます</b>。単元に戻らなくても大丈夫です。覚えたと思ったら「覚えたか試す」テストを受けて、合格すると<b>実用編</b>（会話で使う練習）に進めます。</div>` : ""}</div>` : ""}
     <div class="card" id="exs"><h3>例文　③🔊を聞いて、声に出してまねする（3回）</h3>
     ${u.examples.map(([en, ja]) => `<div class="row"><div><b class="en">${esc(en)}</b>${kanaLine((window.EX_KANA || {})[en])}<div class="muted">${esc(ja)}</div></div><button class="say" data-say="${esc(en)}">🔊</button></div>`).join("")}
     <button class="sub" id="hide">🙈 ④英語を隠して、日本語から言えるか試す</button>
