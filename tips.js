@@ -166,3 +166,23 @@ window.EX_KANA = {
 "Do you know what time it is?": "ドゥ ユー ノウ ワット タイム イット イズ",
 "If I had time, I would help you.": "イフ アイ ハド タイム、アイ ウド ヘルプ ユー"
 };
+
+// 毎日やること（唱えて覚えるもの）。単元を開くと自動でホームの「今日やること」に入り、14日続けたら卒業。
+// rows：[英語, カタカナ, 意味] の表。say：🔊で読み上げる文。
+window.DAILY = {
+u01: { title: "be動詞を唱える", say: "I am. You are. He is. She is. It is. We are. They are.",
+  rows: [["I am", "アイ アム", "私は〜です"], ["You are", "ユー アー", "あなたは〜です"], ["He is / She is / It is", "ヒー イズ／シー イズ／イット イズ", "彼は・彼女は・それは〜です"], ["We are / They are", "ウィー アー／ゼイ アー", "私たちは・彼らは〜です"]] },
+u03: { title: "疑問詞を唱える", say: "What. Who. Where. When. Why. How. How old. How many. How much.",
+  rows: [["what", "ワット", "何"], ["who", "フー", "だれ"], ["where", "ウェア", "どこ"], ["when", "ウェン", "いつ"], ["why", "ワイ", "なぜ"], ["how", "ハウ", "どう・どうやって"], ["how old / how many / how much", "ハウ オウルド／ハウ メニー／ハウ マッチ", "何歳／いくつ／いくら"]] },
+u05: { title: "代名詞の九九を唱える", say: "I, my, me, mine. You, your, you, yours. He, his, him, his. She, her, her, hers. We, our, us, ours. They, their, them, theirs.",
+  rows: [["I・my・me・mine", "アイ・マイ・ミー・マイン", "私は・私の・私を・私のもの"], ["you・your・you・yours", "ユー・ユア・ユー・ユアズ", "あなた"], ["he・his・him・his", "ヒー・ヒズ・ヒム・ヒズ", "彼"], ["she・her・her・hers", "シー・ハー・ハー・ハーズ", "彼女"], ["we・our・us・ours", "ウィー・アワー・アス・アワーズ", "私たち"], ["they・their・them・theirs", "ゼイ・ゼア・ゼム・ゼアズ", "彼ら"]] },
+u08: { title: "形が変わる過去形を唱える", say: "go, went. have, had. buy, bought. see, saw. eat, ate. make, made. get, got. come, came.",
+  rows: [["go → went", "ゴウ → ウェント", "行く→行った"], ["have → had", "ハヴ → ハド", "持つ→持った"], ["buy → bought", "バイ → ボート", "買う→買った"], ["see → saw", "スィー → ソー", "見る→見た"], ["eat → ate", "イート → エイト", "食べる→食べた"], ["make → made", "メイク → メイド", "作る→作った"], ["get → got", "ゲット → ゴット", "得る→得た"], ["come → came", "カム → ケイム", "来る→来た"]] },
+u12: { title: "不定詞の3つの意味を唱える", say: "I want to go. I went to the store to buy milk. I have a lot of work to do.",
+  rows: [["to ＋ 元の形", "トゥ", "①こと ②ために ③ための"], ["I want to go.", "アイ ワント トゥ ゴウ", "行くこと（行きたい）"], ["to buy milk", "トゥ バイ ミルク", "牛乳を買うために"], ["work to do", "ワーク トゥ ドゥ", "するための（するべき）仕事"]] },
+u14: { title: "比較の形を唱える", say: "big, bigger, biggest. tall, taller, tallest. good, better, best. beautiful, more beautiful, most beautiful.",
+  rows: [["big・bigger・biggest", "ビッグ・ビガー・ビゲスト", "大きい・より大きい・いちばん大きい"], ["tall・taller・tallest", "トール・トーラー・トーレスト", "背が高い"], ["good・better・best", "グッド・ベター・ベスト", "よい（特別な形）"], ["beautiful・more〜・most〜", "ビューティフル・モア・モウスト", "長い単語は more・most"]] },
+u15: { title: "過去分詞を3つセットで唱える", say: "speak, spoke, spoken. write, wrote, written. make, made, made. build, built, built. eat, ate, eaten. take, took, taken.",
+  rows: [["speak・spoke・spoken", "スピーク・スポウク・スポウクン", "話す"], ["write・wrote・written", "ライト・ロウト・リトゥン", "書く"], ["make・made・made", "メイク・メイド・メイド", "作る"], ["build・built・built", "ビルド・ビルト・ビルト", "建てる"], ["eat・ate・eaten", "イート・エイト・イートゥン", "食べる"], ["take・took・taken", "テイク・トゥック・テイクン", "取る"]] }
+};
+window.DAILY_DAYS = 14;
