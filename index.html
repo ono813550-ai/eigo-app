@@ -180,10 +180,35 @@ const dueKeys = map => Object.keys(map).filter(k => !map[k].done && map[k].due &
 // ---------- 共通 ----------
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const unitById = id => CURRICULUM.find(u => u.id === id) || Object.values(window.PRACTICAL || {}).find(u => u.id === id);
+// ---------- 読み上げ ----------
+// 英語の声を選ぶ。声は端末ごとに違うので、選んだ声はこの端末にだけ保存する（クラウドには送らない）。
+const VOICE_KEY = "eigo-voice";
+const enVoices = () => ("speechSynthesis" in window ? speechSynthesis.getVoices() : []).filter(v => /^en[-_]/i.test(v.lang));
+function bestVoice() {
+  const vs = enVoices(); if (!vs.length) return null;
+  const saved = localStorage.getItem(VOICE_KEY), hit = vs.find(v => v.name === saved); if (hit) return hit;
+  const score = v => (/natural|neural|online/i.test(v.name) ? 40 : 0) + (/google/i.test(v.name) ? 30 : 0) + (/samantha|aria|jenny|ava|allison|zira/i.test(v.name) ? 20 : 0) + (/en[-_]us/i.test(v.lang) ? 10 : 0);
+  return vs.slice().sort((a, b) => score(b) - score(a))[0];
+}
+const RATES = { normal: 0.9, slow: 0.7, slower: 0.5 };
+function speakRate() { const st = S.settings || {}; return RATES[st.rate || (st.slow ? "slow" : "normal")] || 0.9; }
 function speak(text) {
   if (!("speechSynthesis" in window)) { alert("この端末は読み上げに対応していません"); return; }
   speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(text); u.lang = "en-US"; u.rate = S.settings && S.settings.slow ? 0.6 : 0.85; speechSynthesis.speak(u);
+  const v = bestVoice();
+  // 読みとばしを防ぐため、記号を整えて1文ずつに分けて順番に読む
+  const clean = String(text).replace(/[—–]/g, ". ").replace(/[（(][^）)]*[）)]/g, " ").replace(/[・／→]/g, ", ").replace(/\s+/g, " ").trim();
+  (clean.match(/[^.?!]+[.?!]*/g) || []).filter(x => /[a-z0-9]/i.test(x)).forEach(part => {
+    const u = new SpeechSynthesisUtterance(part); u.lang = v ? v.lang : "en-US"; if (v) u.voice = v; u.rate = speakRate(); speechSynthesis.speak(u);
+  });
+}
+if ("speechSynthesis" in window) speechSynthesis.onvoiceschanged = () => { if (typeof App !== "undefined" && App.isHome && App.isHome()) App.rerenderHome(); };
+function voiceHelp() {
+  const ua = navigator.userAgent;
+  if (/iPhone|iPad/.test(ua)) return "iPhone：設定 → アクセシビリティ → 読み上げコンテンツ → 声 → 英語 から声をダウンロードしてください。";
+  if (/Android/.test(ua)) return "Android：設定 → システム → 言語と入力 → テキスト読み上げ → Google の音声で「英語（米国）」をダウンロードしてください。";
+  if (/Windows/.test(ua)) return "Windows：設定 → 時刻と言語 → 音声認識（または「音声」）→「音声を追加」→「English (United States)」を追加してください。または Microsoft Edge か Google Chrome でアプリを開くと、きれいな英語の声が使えます。";
+  return "端末の設定で、英語（English）の読み上げ音声を追加してください。";
 }
 function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 const pick = (a, n) => shuffle(a).slice(0, n);
@@ -377,6 +402,7 @@ function home() {
   const untested = CURRICULUM.filter(u => S.placement.scores[u.id] === undefined).length;
   let h = untested ? `<div class="card note" style="font-size:15px">🆕 新しい単元が増えました。まだ実力チェックしていない単元が${untested}個あります。<button class="sub" id="redo2">増えた単元だけチェックする（${untested * 2}問以内・約${Math.max(2, untested)}分）</button></div>` : "";
   h += `<div id="acct">${accountHtml()}</div><div class="stats"><div><b>🔥${streak()}</b>連続日数</div><div><b>${minutesSince(1)}</b>今日（分）</div><div><b>${minutesSince(7)}</b>今週（分）</div></div>`;
+  if ("speechSynthesis" in window && speechSynthesis.getVoices().length && !enVoices().length) h += `<div class="card note" style="font-size:15px">🔇 <b>この端末には英語の読み上げ音声がありません。</b>🔊の発音が変になります。<button class="sub" id="voicefix">直し方を見る</button></div>`;
   h += `<div class="card next"><h3>今日やること（上から順に）</h3>`;
   h += gDue + wDue ? `<div class="todo"><span class="t">🔁 <b>復習</b> ${gDue + wDue}問<div class="muted">忘れかけた問題・単語</div></span><button id="t-rev">始める</button></div>`
                    : `<div class="todo"><span class="t">🔁 復習</span><span class="done">✅ 今日の分はなし</span></div>`;
@@ -409,7 +435,7 @@ function home() {
         <button class="sub" id="m-read">📖 読む練習の一覧</button>
         <button class="sub" id="m-units">📘 単元を選んで学ぶ</button>
         <button class="sub" id="m-log">📈 学習の記録</button>
-        <button class="sub" id="m-set">⚙ 読み方（カタカナ）と音声の設定</button>
+        <button class="sub" id="m-set">⚙ 読み方（カタカナ）・音声の速さと声の設定</button>
         <button class="sub" id="m-bk">💾 バックアップ（記録の保存・復元）</button>
         <button class="sub" id="m-redo">🔁 実力チェックをやり直す</button>
         <button class="sub muted" id="m-reset">データをすべて消す</button>`;
@@ -420,7 +446,7 @@ function home() {
   $app.querySelectorAll("[data-chk]").forEach(b => b.onclick = () => masteryCheck(checks[+b.dataset.chk]));
   $app.querySelectorAll("[data-daily]").forEach(b => b.onclick = () => dailyView(b.dataset.daily));
   $app.querySelectorAll("[data-prac]").forEach(b => b.onclick = () => lesson(unitById(b.dataset.prac)));
-  on("m-note", noteView); on("m-guide", guideView); on("t-guide", guideView); on("t-asks", asksView); on("m-set", settingsView); on("m-words", wordBook); on("m-read", readList); on("m-units", unitList); on("m-log", logView); on("m-bk", backupView); on("m-redo", placement); on("redo2", () => placement(CURRICULUM.filter(u => S.placement.scores[u.id] === undefined)));
+  on("m-note", noteView); on("m-guide", guideView); on("t-guide", guideView); on("t-asks", asksView); on("m-set", settingsView); on("voicefix", settingsView); on("m-words", wordBook); on("m-read", readList); on("m-units", unitList); on("m-log", logView); on("m-bk", backupView); on("m-redo", placement); on("redo2", () => placement(CURRICULUM.filter(u => S.placement.scores[u.id] === undefined)));
   on("m-reset", () => { if (confirm("進捗・間違いノート・単語・記録をすべて消します。元に戻せません。よろしいですか？\n（先にバックアップをとっておくと安心です）" + (window.Cloud && Cloud.user ? "\n⚠ ログイン中なので、クラウドの記録も消えます。" : ""))) { localStorage.removeItem(KEY); S = fresh(); save(); home(); } });
 }
 
@@ -710,13 +736,20 @@ function asksView() {
 // ---------- 設定 ----------
 function settingsView() {
   S.settings = S.settings || { kana: true, slow: false };
+  const rate = S.settings.rate || (S.settings.slow ? "slow" : "normal"), vs = enVoices(), cur = bestVoice();
   $app.innerHTML = `<div class="card"><h2>⚙ 読み方と音声の設定</h2>
     <div class="row"><span>単語・例文にカタカナの読み方を出す<div class="muted">慣れてきたら消して、🔊だけで覚えよう</div></span><button id="kana">${S.settings.kana !== false ? "オン" : "オフ"}</button></div>
-    <div class="row"><span>🔊の読み上げをゆっくりにする</span><button id="slow">${S.settings.slow ? "オン" : "オフ"}</button></div>
-    <div class="row"><span>試しに聞いてみる</span><button class="say" data-say="I have a dog. His name is Shiro.">🔊</button></div></div>`;
+    <h3>🔊 読み上げの速さ</h3>
+    <div class="row">${[["normal", "ふつう"], ["slow", "ゆっくり"], ["slower", "とてもゆっくり"]].map(([k, t]) => `<button data-rate="${k}" class="${rate === k ? "primary" : ""}" style="width:32%">${t}</button>`).join("")}</div>
+    <h3>🔊 英語の声（この端末）</h3>
+    ${vs.length ? `<select id="voice" style="width:100%;font-size:16px;padding:8px">${vs.map(v => `<option ${cur && v.name === cur.name ? "selected" : ""}>${esc(v.name)}</option>`).join("")}</select>
+      <div class="muted">声によって聞きやすさが違います。いくつか試して、いちばん聞き取りやすいものを選んでください。「Natural」「Online」「Google」と付く声がきれいなことが多いです。</div>`
+      : `<div class="note">⚠ <b>この端末には英語の音声が入っていません。</b>そのため日本語の声が英語を読んでしまい、発音が変になったり単語を飛ばしたりします。<br>${esc(voiceHelp())}</div>`}
+    <div class="row" style="margin-top:10px"><span>試しに聞いてみる</span><button class="say" data-say="I have a dog. His name is Shiro. He likes me very much.">🔊</button></div></div>`;
   bindSay($app);
   document.getElementById("kana").onclick = () => { S.settings.kana = S.settings.kana === false; save(); settingsView(); };
-  document.getElementById("slow").onclick = () => { S.settings.slow = !S.settings.slow; save(); settingsView(); };
+  $app.querySelectorAll("[data-rate]").forEach(b => b.onclick = () => { S.settings.rate = b.dataset.rate; S.settings.slow = b.dataset.rate !== "normal"; save(); settingsView(); speak("This is the speed."); });
+  const sel = document.getElementById("voice"); if (sel) sel.onchange = () => { localStorage.setItem(VOICE_KEY, sel.value); speak("Hello. I have a dog. His name is Shiro."); };
 }
 
 // ---------- バックアップ ----------
