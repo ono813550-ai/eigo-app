@@ -60,6 +60,7 @@
   .hideEn .en, .hideEn .kana { visibility:hidden; } .hideEn .row.shown .en, .hideEn .row.shown .kana { visibility:visible; }
   .hideEn .row { cursor:pointer; }
   .tips p { margin:6px 0; } .tips table td { text-align:left; }
+  .fbja { background:#fff; border-radius:8px; padding:6px 8px; margin:6px 0; font-size:15px; }
   .kn { color:#8a6d1f; font-size:0.82em; } td .kn { display:block; font-size:11px; line-height:1.2; }
   td small { display:block; font-size:11px; color:var(--sub, #666); line-height:1.2; }
   .tips table, .card table { width:100%; font-size:14px; } td, th { vertical-align:top; } th { white-space:nowrap; font-size:13px; }
@@ -81,6 +82,7 @@
 <script src="reading-extra.js"></script>
 <script src="practical.js"></script>
 <script src="units-extra.js"></script>
+<script src="q-ja.js"></script>
 <script src="firebase-config.js"></script>
 <script>
 "use strict";
@@ -237,7 +239,10 @@ function sayText(q) {
   if (q.say) return q.say;
   if (q.type === "input") return /^[\x20-\x7E]+$/.test(q.answers[0]) ? q.answers[0] : null;
   if (q.type === "order") return q.words.join(" ") + q.punct;
-  if (q.q.includes("( )")) { const t = q.q.replace("( )", q.options[q.answer]); return /^[\x20-\x7E—]+$/.test(t) ? t.replace(" — ", " ") : null; }
+  if (q.q.includes("( )")) {
+    let t = q.q.replace(/（[^）]*）/g, "").replace(/^[^A-Za-z]*：/, "").trim();
+    const parts = q.options[q.answer].split(" / ");
+    if (parts.length > 1 && t.split("( )").length - 1 === parts.length) parts.forEach(p => t = t.replace("( )", p)); else t = t.replace("( )", q.options[q.answer]); return /^[\x20-\x7E—]+$/.test(t) ? t.replace(" — ", " ") : null; }
   return null;
 }
 
@@ -290,12 +295,20 @@ function renderQuestion(box, q, done) {
     };
   }
 }
+// 答え合わせで出す日本語訳
+function meaningJa(q) {
+  const st = sayText(q); if (st && (window.Q_JA || {})[st]) return Q_JA[st];
+  const m = q.q.match(/「([^」]*[ぁ-んァ-ヶ一-龠][^」]*)」/); if ((q.type === "input" || q.type === "order") && m) return m[1];
+  return "";
+}
 function feedbackHtml(q, ok, userText, note) {
   const st = sayText(q);
   return `<div class="card ${ok ? "ok" : "ng"}">
     <h3>${ok ? "⭕ 正解！" : "❌ おしい！"}</h3>
     ${ok ? "" : `<div>あなたの答え：${esc(userText)}</div>`}
     <div>正解：<b>${esc(correctText(q))}</b></div>
+    ${st && st !== correctText(q) ? `<div>正しい文：<b>${esc(st)}</b></div>` : ""}
+    ${meaningJa(q) ? `<div class="fbja">💬 意味：${esc(meaningJa(q))}</div>` : ""}
     <div class="muted">${esc(q.explain || "")}</div>
     ${note ? `<div class="note">${esc(note)}</div>` : ""}
     ${q.kana && showKana() ? `<div class="kana">${esc(q.kana)}</div>` : ""}
@@ -323,27 +336,60 @@ const practicals = () => Object.values(window.PRACTICAL || {}).filter(p => S.dai
 function addAsk(where, q, extra) { S.asks = S.asks || []; S.asks.push(Object.assign({ date: today(), where, q }, extra || {})); save(); }
 
 // 問題をまとめて解く。opts.srs=true なら間違いを復習スケジュールに入れる。opts.onAnswer(item, ok) で個別処理も可。
+// 問題をまとめて解く。opts.srs=true なら間違いを復習スケジュールに入れる。opts.onAnswer(item, ok) で個別処理も可。
+// 間違えた問題と「まぐれ・適当」と押した問題は、最後にもう一回出す（点数は1回目で決まる）。どちらも明日の復習に入る。
 function runQuestions(title, items, opts, finish) {
-  let i = 0, correct = 0; const wrong = [];
+  let i = 0, correct = 0; const wrong = [], retry = [];
   const step = () => {
-    if (i >= items.length) return finish({ correct, total: items.length, wrong });
+    if (i >= items.length) return retry.length ? retryRound() : finish({ correct, total: items.length, wrong });
     const it = items[i], q = it.q;
     $app.innerHTML = `<div class="card"><div class="muted">${esc(title)}　${i + 1} / ${items.length}</div>
       <div class="progress"><div style="width:${i / items.length * 100}%"></div></div><div id="qbox"></div></div><div id="fb"></div>`;
     renderQuestion(document.getElementById("qbox"), q, (ok, text, note) => {
       activity();
-      if (ok) correct++; else wrong.push(it);
+      if (ok) correct++; else { wrong.push(it); retry.push(it); }
       if (opts.srs) { if (ok) srsRight(S.srs, it.qid, true); else srsWrong(S.srs, it.qid, { userText: text, added: today() }); }
       if (opts.onAnswer) opts.onAnswer(it, ok);
       save();
       const fb = document.getElementById("fb");
-      fb.innerHTML = feedbackHtml(q, ok, text, note) + `<button class="primary" id="nx">${i + 1 < items.length ? "次へ" : "結果を見る"}</button>`;
+      fb.innerHTML = feedbackHtml(q, ok, text, note)
+        + (ok ? `<button class="sub" id="guess">🎲 じつは、まぐれ・適当だった（あとでもう一回＋明日も復習）</button>` : `<div class="muted" style="margin:6px 0">この問題は最後にもう一回出ます。明日の復習にも入ります。</div>`)
+        + `<button class="primary" id="nx">${i + 1 < items.length ? "次へ" : (retry.length ? "まちがえた問題をもう一回" : "結果を見る")}</button>`;
       bindSay(fb);
       document.getElementById("askq").onclick = e => { addAsk(title, q.q, { correct: correctText(q), user: text }); e.target.textContent = "✅ コーチに聞くリストに入れました"; e.target.disabled = true; };
+      const g = document.getElementById("guess");
+      if (g) g.onclick = () => {
+        if (!retry.includes(it)) retry.push(it);
+        if (opts.srs) srsWrong(S.srs, it.qid, { userText: "（まぐれ）" + text, added: today() });
+        else if (opts.onAnswer) opts.onAnswer(it, false);
+        save(); g.textContent = "✅ 最後にもう一回出します。明日の復習にも入りました"; g.disabled = true;
+        if (i + 1 >= items.length) document.getElementById("nx").textContent = "まちがえた問題をもう一回";
+      };
       if (ok && sayText(q)) speak(sayText(q));
       document.getElementById("nx").onclick = () => { i++; step(); };
       fb.scrollIntoView({ behavior: "smooth", block: "nearest" });
     });
+  };
+  // もう一回ラウンド：記録（点数・復習）は変えずに練習だけする
+  const retryRound = () => {
+    const list = shuffle(retry); let j = 0, again = 0;
+    const rstep = () => {
+      if (j >= list.length) return finish({ correct, total: items.length, wrong, retried: list.length, retryOk: again });
+      const q = list[j].q;
+      $app.innerHTML = `<div class="card"><div class="muted">🔁 もう一回（まちがえた・まぐれの問題）　${j + 1} / ${list.length}</div>
+        <div class="progress"><div style="width:${j / list.length * 100}%"></div></div><div id="qbox"></div></div><div id="fb"></div>`;
+      renderQuestion(document.getElementById("qbox"), q, (ok, text, note) => {
+        activity(); if (ok) again++;
+        const fb = document.getElementById("fb");
+        fb.innerHTML = feedbackHtml(q, ok, text, note) + `<button class="primary" id="nx">${j + 1 < list.length ? "次へ" : "結果を見る"}</button>`;
+        bindSay(fb);
+        document.getElementById("askq").onclick = e => { addAsk(title, q.q, { correct: correctText(q), user: text }); e.target.textContent = "✅ コーチに聞くリストに入れました"; e.target.disabled = true; };
+        if (ok && sayText(q)) speak(sayText(q));
+        document.getElementById("nx").onclick = () => { j++; rstep(); };
+        fb.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      });
+    };
+    message(`<h2>🔁 もう一回</h2><p>まちがえた問題と「まぐれ」の問題が <b>${list.length}問</b> あります。<br>答えを思い出しながら、もう一回解いてみましょう（点数は変わりません）。<br>これらの問題は<b>明日の復習</b>にも出てきます。</p>`, "もう一回解く", rstep);
   };
   step();
 }
