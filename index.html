@@ -126,7 +126,11 @@ function save() { S.updatedAt = Date.now(); store(); if (window.Cloud) Cloud.sch
 // ---------- クラウド（cloud.js）とのやりとり ----------
 window.App = {
   getState: () => S,
-  setState(d, uid) { S = migrate(d); S.syncUid = uid; store(); },
+  setState(d, uid) {
+    // スマホとパソコンの学習時間が消えないよう、日ごとに多いほうを残す
+    const old = (S && S.days) || {}; S = migrate(d);
+    Object.keys(old).forEach(k => { const a = old[k], b = S.days[k]; if (!b || (a.sec || 0) > (b.sec || 0)) S.days[k] = { sec: Math.max(a.sec || 0, (b || {}).sec || 0), count: Math.max(a.count || 0, (b || {}).count || 0) }; });
+    S.syncUid = uid; store(); },
   markSynced(uid) { S.syncUid = uid; store(); },
   isHome: () => !!document.getElementById("m-note") || !!document.getElementById("go-first"),
   rerenderHome() { if (App.isHome()) home(); else App.refreshAccount(); },
@@ -157,13 +161,23 @@ function bindAccount() {
   if (b) b.onclick = async () => { if (await App.ask("ログアウトしますか？（この端末の記録はそのまま残ります）", "ログアウトする", "やめる")) { await Cloud.logout(); App.refreshAccount(); } };
 }
 
-// 学習時間の記録（答えるたびに呼ぶ。3分以上あいたら休憩とみなして数えない）
+// 答えた回数の記録（連続日数に使う）
 function activity() {
   const t = Date.now(), d = today();
   S.days[d] = S.days[d] || { sec: 0, count: 0 };
-  if (S.lastAct && t - S.lastAct < 180000) S.days[d].sec += Math.round((t - S.lastAct) / 1000);
   S.days[d].count++; S.lastAct = t;
 }
+// 学習時間：アプリを開いて使っている間を15秒ごとに数える。
+// 説明や本文を読んでいる時間も入る。5分間まったく触らなかったときだけ「離れていた」として止める。
+let lastInput = Date.now(), tickN = 0;
+["pointerdown", "keydown", "scroll", "touchstart", "input", "wheel"].forEach(ev => addEventListener(ev, () => { lastInput = Date.now(); }, { passive: true, capture: true }));
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") lastInput = Date.now(); });
+setInterval(() => {
+  if (document.visibilityState !== "visible" || Date.now() - lastInput > 300000) return;
+  const d = today(); S.days[d] = S.days[d] || { sec: 0, count: 0 }; S.days[d].sec += 15;
+  if (++tickN % 8 === 0) save(); else store();   // 2分ごとにクラウドにも保存
+  const el = document.getElementById("min-today"); if (el) { el.textContent = minutesSince(1); document.getElementById("min-week").textContent = minutesSince(7); }
+}, 15000);
 function streak() {
   let d = today(), n = 0;
   if (!S.days[d]) d = addDays(d, -1);
@@ -477,7 +491,7 @@ function home() {
   if (nu) addDaily(nu.id);
   const untested = CURRICULUM.filter(u => S.placement.scores[u.id] === undefined).length;
   let h = untested ? `<div class="card note" style="font-size:15px">🆕 新しい単元が増えました。まだ実力チェックしていない単元が${untested}個あります。<button class="sub" id="redo2">増えた単元だけチェックする（${untested * 2}問以内・約${Math.max(2, untested)}分）</button></div>` : "";
-  h += `<div id="acct">${accountHtml()}</div><div class="stats"><div><b>🔥${streak()}</b>連続日数</div><div><b>${minutesSince(1)}</b>今日（分）</div><div><b>${minutesSince(7)}</b>今週（分）</div></div>`;
+  h += `<div id="acct">${accountHtml()}</div><div class="stats"><div><b>🔥${streak()}</b>連続日数</div><div><b id="min-today">${minutesSince(1)}</b>今日（分）</div><div><b id="min-week">${minutesSince(7)}</b>今週（分）</div></div>`;
   if ((S.settings || {}).deviceVoice && "speechSynthesis" in window && speechSynthesis.getVoices().length && !enVoices().length) h += `<div class="card note" style="font-size:15px">🔇 <b>この端末には英語の読み上げ音声がありません。</b>🔊の発音が変になります。<button class="sub" id="voicefix">直し方を見る</button></div>`;
   // 今日やること：やったものには ✅ を付ける
   const td = todayDone(), rows = [];
