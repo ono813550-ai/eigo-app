@@ -3,6 +3,7 @@
 //   C(問題, [選択肢], 正解の番号(0から), 解説)      … 選択
 //   I(問題, [正解をいくつでも], 解説)               … 英作文（短縮形 don't なども自動で同じ扱い）
 //   O(問題, "正しい英文.", 解説)                    … 並べ替え（画面でシャッフルされる）
+// 説明（explain）に覚えることを足したら、tips.js の覚え方のコツ（TIPS）にも必ず足す。
 // 各単元の placement は「実力チェック」用の2問。1問目が正解なら2問目は飛ばす。
 
 const C = (q, options, answer, explain) => ({ type: "choice", q, options, answer, explain });

@@ -40,7 +40,9 @@ u05: [
   C("Is this ( ) pen? — Yes, it's mine.", ["you", "your", "yours"], 1, "名詞 pen の前 → your"),
   I("「彼の名前はケンです」を英語で", ["His name is Ken."], "名詞 name の前 → His"),
   C("Please help ( ). We are busy.", ["we", "our", "us"], 2, "help の後ろ → us"),
-  C("That house is ( ). They live there.", ["their", "theirs", "them"], 1, "それだけで使う → theirs")
+  C("That house is ( ). They live there.", ["their", "theirs", "them"], 1, "それだけで使う → theirs"),
+  C("I have a cat. ( ) eyes are blue.", ["It", "Its", "It's"], 1, "名詞 eyes の前 → Its（It's は it is）"),
+  C("This is a nice bag. I like ( ).", ["it", "its", "it's"], 0, "like の後ろ → it")
 ],
 u08: [
   C("I ( ) a new bike last week.", ["buy", "buyed", "bought"], 2, "buy → bought"),
