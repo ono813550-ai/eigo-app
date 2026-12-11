@@ -83,6 +83,7 @@
 <script src="practical.js"></script>
 <script src="units-extra.js"></script>
 <script src="q-ja.js"></script>
+<script src="audio-index.js"></script>
 <script src="firebase-config.js"></script>
 <script>
 "use strict";
@@ -194,12 +195,36 @@ function bestVoice() {
 }
 const RATES = { normal: 0.9, slow: 0.7, slower: 0.5 };
 function speakRate() { const st = S.settings || {}; return RATES[st.rate || (st.slow ? "slow" : "normal")] || 0.9; }
+// 読み上げる文を整える（記号をそろえる）。録音ファイルの名前もこの文から決める。
+function cleanSay(text) {
+  return String(text).replace(/[—–]/g, ". ").replace(/[（(][^）)]*[）)]/g, " ").replace(/[・／→]/g, ", ").replace(/\s+/g, " ").trim();
+}
+// 文 → ファイル名（FNV-1a ハッシュ）。tools/make_audio.py と同じ計算。
+function audioName(key) {
+  let h = 0x811c9dc5;
+  for (const ch of new TextEncoder().encode(key)) { h ^= ch; h = Math.imul(h, 0x01000193) >>> 0; }
+  return h.toString(16).padStart(8, "0");
+}
+let curAudio = null;
+function stopSpeak() { if (curAudio) { curAudio.pause(); curAudio = null; } if ("speechSynthesis" in window) speechSynthesis.cancel(); }
 function speak(text) {
+  stopSpeak();
+  const clean = cleanSay(text), name = audioName(clean);
+  // 録音した音声があれば、それを使う（設定で「端末の声」を選んだときは使わない）
+  if (window.AUDIO_FILES && AUDIO_FILES.has(name) && !(S.settings && S.settings.deviceVoice)) {
+    const a = new Audio("audio/" + name + ".mp3");
+    a.playbackRate = speakRate() / 0.9; a.preservesPitch = true;
+    curAudio = a;
+    a.play().catch(() => deviceSpeak(clean));
+    return;
+  }
+  deviceSpeak(clean);
+}
+function deviceSpeak(clean) {
   if (!("speechSynthesis" in window)) { alert("この端末は読み上げに対応していません"); return; }
   speechSynthesis.cancel();
   const v = bestVoice();
-  // 読みとばしを防ぐため、記号を整えて1文ずつに分けて順番に読む
-  const clean = String(text).replace(/[—–]/g, ". ").replace(/[（(][^）)]*[）)]/g, " ").replace(/[・／→]/g, ", ").replace(/\s+/g, " ").trim();
+  // 読みとばしを防ぐため、1文ずつに分けて順番に読む
   (clean.match(/[^.?!]+[.?!]*/g) || []).filter(x => /[a-z0-9]/i.test(x)).forEach(part => {
     const u = new SpeechSynthesisUtterance(part); u.lang = v ? v.lang : "en-US"; if (v) u.voice = v; u.rate = speakRate(); speechSynthesis.speak(u);
   });
@@ -423,7 +448,7 @@ const readingOpen = r => r.needs.every(id => isPassed(id) || (S.placement && S.p
 
 // ---------- ホーム ----------
 function home() {
-  if ("speechSynthesis" in window) speechSynthesis.cancel();
+  stopSpeak();
   if (!S.placement) {
     $app.innerHTML = `<div id="acct">${accountHtml()}</div><div class="card"><h2>ようこそ！</h2>
       <p>まず <b>実力チェック</b>（中学英語${CURRICULUM.length}単元・約12分）で、どこから抜けているかを調べます。結果から<b>あなたに合ったスタート地点と順番</b>を決めます。</p>
@@ -448,7 +473,7 @@ function home() {
   const untested = CURRICULUM.filter(u => S.placement.scores[u.id] === undefined).length;
   let h = untested ? `<div class="card note" style="font-size:15px">🆕 新しい単元が増えました。まだ実力チェックしていない単元が${untested}個あります。<button class="sub" id="redo2">増えた単元だけチェックする（${untested * 2}問以内・約${Math.max(2, untested)}分）</button></div>` : "";
   h += `<div id="acct">${accountHtml()}</div><div class="stats"><div><b>🔥${streak()}</b>連続日数</div><div><b>${minutesSince(1)}</b>今日（分）</div><div><b>${minutesSince(7)}</b>今週（分）</div></div>`;
-  if ("speechSynthesis" in window && speechSynthesis.getVoices().length && !enVoices().length) h += `<div class="card note" style="font-size:15px">🔇 <b>この端末には英語の読み上げ音声がありません。</b>🔊の発音が変になります。<button class="sub" id="voicefix">直し方を見る</button></div>`;
+  if ((S.settings || {}).deviceVoice && "speechSynthesis" in window && speechSynthesis.getVoices().length && !enVoices().length) h += `<div class="card note" style="font-size:15px">🔇 <b>この端末には英語の読み上げ音声がありません。</b>🔊の発音が変になります。<button class="sub" id="voicefix">直し方を見る</button></div>`;
   h += `<div class="card next"><h3>今日やること（上から順に）</h3>`;
   h += gDue + wDue ? `<div class="todo"><span class="t">🔁 <b>復習</b> ${gDue + wDue}問<div class="muted">忘れかけた問題・単語</div></span><button id="t-rev">始める</button></div>`
                    : `<div class="todo"><span class="t">🔁 復習</span><span class="done">✅ 今日の分はなし</span></div>`;
@@ -787,7 +812,10 @@ function settingsView() {
     <div class="row"><span>単語・例文にカタカナの読み方を出す<div class="muted">慣れてきたら消して、🔊だけで覚えよう</div></span><button id="kana">${S.settings.kana !== false ? "オン" : "オフ"}</button></div>
     <h3>🔊 読み上げの速さ</h3>
     <div class="row">${[["normal", "ふつう"], ["slow", "ゆっくり"], ["slower", "とてもゆっくり"]].map(([k, t]) => `<button data-rate="${k}" class="${rate === k ? "primary" : ""}" style="width:32%">${t}</button>`).join("")}</div>
-    <h3>🔊 英語の声（この端末）</h3>
+    <h3>🔊 使う声</h3>
+    <div class="row"><button data-dv="0" class="${S.settings.deviceVoice ? "" : "primary"}" style="width:49%">録音の声（おすすめ）</button><button data-dv="1" class="${S.settings.deviceVoice ? "primary" : ""}" style="width:49%">この端末の声</button></div>
+    <div class="muted">録音の声は、どの端末でも同じきれいな声です（🔊を押したときに少しだけデータを使います）。録音がない文だけ、この端末の声で読みます。</div>
+    <h3>🔊 この端末の声の選択</h3>
     ${vs.length ? `<select id="voice" style="width:100%;font-size:16px;padding:8px">${vs.map(v => `<option ${cur && v.name === cur.name ? "selected" : ""}>${esc(v.name)}</option>`).join("")}</select>
       <div class="muted">声によって聞きやすさが違います。いくつか試して、いちばん聞き取りやすいものを選んでください。「Natural」「Online」「Google」と付く声がきれいなことが多いです。</div>`
       : `<div class="note">⚠ <b>この端末には英語の音声が入っていません。</b>そのため日本語の声が英語を読んでしまい、発音が変になったり単語を飛ばしたりします。<br>${esc(voiceHelp())}</div>`}
@@ -795,6 +823,7 @@ function settingsView() {
   bindSay($app);
   document.getElementById("kana").onclick = () => { S.settings.kana = S.settings.kana === false; save(); settingsView(); };
   $app.querySelectorAll("[data-rate]").forEach(b => b.onclick = () => { S.settings.rate = b.dataset.rate; S.settings.slow = b.dataset.rate !== "normal"; save(); settingsView(); speak("This is the speed."); });
+  $app.querySelectorAll("[data-dv]").forEach(b => b.onclick = () => { S.settings.deviceVoice = b.dataset.dv === "1"; save(); settingsView(); speak("I have a dog. His name is Shiro."); });
   const sel = document.getElementById("voice"); if (sel) sel.onchange = () => { localStorage.setItem(VOICE_KEY, sel.value); speak("Hello. I have a dog. His name is Shiro."); };
 }
 
