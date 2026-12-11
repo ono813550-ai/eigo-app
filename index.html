@@ -514,13 +514,13 @@ function home() {
   const learned = Object.keys(S.words.items).length, mastered = Object.values(S.words.items).filter(w => w.done).length;
   h += `<div class="card"><h3>あなたの学習の順番</h3>
     <div class="muted">合格 ${passN} ／ 定着 ${fixedN} ／ 全${CURRICULUM.length}単元　・　単語 ${learned}語（完全に覚えた ${mastered}語）　・　読んだ文章 ${Object.keys(S.readings).length}/${READINGS.length}</div>
-    ${studyPath().map(u => { const s = unitStatus(u); return `<div class="row"><span>${u === nu ? "👉 " : ""}${esc(u.title)}</span><span class="badge ${s.cls}">${s.label}</span></div>`; }).join("")}
+    ${studyPath().map(u => { const s = unitStatus(u); return `<div class="row"><span>${u === nu ? "👉 " : ""}${esc(u.title)} <span class="badge ${s.cls}">${s.label}</span></span>${isPassed(u.id) || (S.units[u.id] || {}).tries ? `<button data-again="${u.id}" class="mini">もう一度</button>` : ""}</div>`; }).join("")}
     <p class="muted">「合格」の3日後に定着チェック、さらに2週間後にもう一度チェックして「完了」です。</p></div>`;
   h += `<button class="sub" id="m-guide">📖 勉強のしかた・覚え方</button>
         <button class="sub" id="m-note">📒 間違いノート（${Object.keys(S.srs).length}問）</button>
         <button class="sub" id="m-words">🔤 単語帳（${learned}語）</button>
         <button class="sub" id="m-read">📖 読む練習の一覧</button>
-        <button class="sub" id="m-units">📘 単元を選んで学ぶ</button>
+        <button class="sub" id="m-units">📘 単元を選んで学ぶ・やり直す</button>
         <button class="sub" id="m-log">📈 学習の記録</button>
         <button class="sub" id="m-set">⚙ 読み方（カタカナ）・音声の速さと声の設定</button>
         <button class="sub" id="m-bk">💾 バックアップ（記録の保存・復元）</button>
@@ -532,6 +532,7 @@ function home() {
   on("t-rev", reviewAll); on("t-les", () => lesson(nu)); on("t-wd", wordsNew); on("t-rd", () => readView(nextR));
   $app.querySelectorAll("[data-chk]").forEach(b => b.onclick = () => masteryCheck(checks[+b.dataset.chk]));
   $app.querySelectorAll("[data-daily]").forEach(b => b.onclick = () => dailyView(b.dataset.daily));
+  $app.querySelectorAll("[data-again]").forEach(b => b.onclick = () => lesson(unitById(b.dataset.again)));
   $app.querySelectorAll("[data-prac]").forEach(b => b.onclick = () => lesson(unitById(b.dataset.prac)));
   on("m-note", noteView); on("m-guide", guideView); on("t-guide", guideView); on("t-asks", asksView); on("m-set", settingsView); on("voicefix", settingsView); on("m-words", wordBook); on("m-read", readList); on("m-units", unitList); on("m-log", logView); on("m-bk", backupView); on("m-redo", placement); on("redo2", () => placement(CURRICULUM.filter(u => S.placement.scores[u.id] === undefined)));
   on("m-reset", () => { if (confirm("進捗・間違いノート・単語・記録をすべて消します。元に戻せません。よろしいですか？\n（先にバックアップをとっておくと安心です）" + (window.Cloud && Cloud.user ? "\n⚠ ログイン中なので、クラウドの記録も消えます。" : ""))) { localStorage.removeItem(KEY); S = fresh(); save(); home(); } });
@@ -642,10 +643,17 @@ function masteryCheck(u) {
     message(`<h2>${res.correct} / ${res.total} 問正解</h2><p>${msg}</p>`, ok ? "ホームへ" : "説明を読み直す", ok ? home : () => { $app.innerHTML = explainHtml(u) + `<button class="primary" id="h">ホームへ</button>`; bindExplain(u); document.getElementById("h").onclick = home; });
   });
 }
+// 単元を選んで学ぶ・やり直す。やった単元（合格・実用編も）はいつでも開ける。
 function unitList() {
-  $app.innerHTML = `<div class="card"><h2>📘 単元を選んで学ぶ</h2><p class="muted">おすすめの順番はホームの「今日やること」です。苦手なところを先に読み直したいときに使ってください。</p>
-    ${CURRICULUM.map(u => { const s = unitStatus(u); return `<div class="row"><span>${esc(u.title)} <span class="badge ${s.cls}">${s.label}</span></span><button data-u="${u.id}">学ぶ</button></div>`; }).join("")}</div>`;
+  const done = u => isPassed(u.id) || (S.units[u.id] && S.units[u.id].tries);
+  const pr = Object.values(window.PRACTICAL || {}).filter(p => done(p) || (S.daily[p.from] || {}).passed);
+  const rowH = u => { const s = unitStatus(u), r = S.units[u.id]; return `<div class="row"><span>${esc(u.title)} <span class="badge ${s.cls}">${s.label}</span>${r && r.best ? `<div class="muted">最高 ${r.best}問正解・${r.tries}回</div>` : ""}</span>
+      <span style="flex-shrink:0"><button data-ex="${u.id}" class="mini">説明</button> <button data-u="${u.id}">${done(u) ? "もう一度" : "学ぶ"}</button></span></div>`; };
+  $app.innerHTML = `<div class="card"><h2>📘 単元を選んで学ぶ・やり直す</h2><p class="muted">「説明」は説明と覚え方のコツだけを見る、「もう一度」は確認問題までやり直します。やり直しても、合格の記録は消えません。</p>
+    ${CURRICULUM.map(rowH).join("")}</div>
+    ${pr.length ? `<div class="card"><h3>📗 実用編</h3>${pr.map(rowH).join("")}</div>` : ""}`;
   $app.querySelectorAll("[data-u]").forEach(b => b.onclick = () => lesson(unitById(b.dataset.u)));
+  $app.querySelectorAll("[data-ex]").forEach(b => b.onclick = () => { const u = unitById(b.dataset.ex); $app.innerHTML = explainHtml(u) + `<button class="primary" id="go">確認問題もやる</button><button class="sub" id="bk">単元の一覧へ戻る</button>`; bindExplain(u); document.getElementById("go").onclick = () => lesson(u); document.getElementById("bk").onclick = unitList; window.scrollTo(0, 0); });
 }
 
 // ---------- 復習（文法の間違い → 単語） ----------
