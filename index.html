@@ -74,7 +74,10 @@
 <script src="reading.js"></script>
 <script src="tips.js"></script>
 <script src="word-kana.js"></script>
+<script src="words-extra.js"></script>
+<script src="reading-extra.js"></script>
 <script src="practical.js"></script>
+<script src="units-extra.js"></script>
 <script src="firebase-config.js"></script>
 <script>
 "use strict";
@@ -342,7 +345,7 @@ function home() {
   if ("speechSynthesis" in window) speechSynthesis.cancel();
   if (!S.placement) {
     $app.innerHTML = `<div id="acct">${accountHtml()}</div><div class="card"><h2>ようこそ！</h2>
-      <p>まず <b>実力チェック</b>（中学英語20単元・約10分）で、どこから抜けているかを調べます。結果から<b>あなたに合ったスタート地点と順番</b>を決めます。</p>
+      <p>まず <b>実力チェック</b>（中学英語${CURRICULUM.length}単元・約12分）で、どこから抜けているかを調べます。結果から<b>あなたに合ったスタート地点と順番</b>を決めます。</p>
       <p class="muted">できた単元は1問で次へ進むので、得意な人ほど早く終わります。わからない問題は「わからない」を押してください。それが一番役に立つ答えです。</p>
       <button class="primary" id="go-first">実力チェックを始める</button>
       <button class="sub" id="wguide">📖 先に「勉強のしかた」を読む（3分）</button>
@@ -362,7 +365,7 @@ function home() {
 
   if (nu) addDaily(nu.id);
   const untested = CURRICULUM.filter(u => S.placement.scores[u.id] === undefined).length;
-  let h = untested ? `<div class="card note" style="font-size:15px">🆕 実力チェックが<b>20単元版</b>になりました。まだ調べていない単元が${untested}個あります。<button class="sub" id="redo2">20単元版の実力チェックを受ける（約10分）</button></div>` : "";
+  let h = untested ? `<div class="card note" style="font-size:15px">🆕 新しい単元が増えました。まだ実力チェックしていない単元が${untested}個あります。<button class="sub" id="redo2">増えた単元だけチェックする（${untested * 2}問以内・約${Math.max(2, untested)}分）</button></div>` : "";
   h += `<div id="acct">${accountHtml()}</div><div class="stats"><div><b>🔥${streak()}</b>連続日数</div><div><b>${minutesSince(1)}</b>今日（分）</div><div><b>${minutesSince(7)}</b>今週（分）</div></div>`;
   h += `<div class="card next"><h3>今日やること（上から順に）</h3>`;
   h += gDue + wDue ? `<div class="todo"><span class="t">🔁 <b>復習</b> ${gDue + wDue}問<div class="muted">忘れかけた問題・単語</div></span><button id="t-rev">始める</button></div>`
@@ -407,18 +410,20 @@ function home() {
   $app.querySelectorAll("[data-chk]").forEach(b => b.onclick = () => masteryCheck(checks[+b.dataset.chk]));
   $app.querySelectorAll("[data-daily]").forEach(b => b.onclick = () => dailyView(b.dataset.daily));
   $app.querySelectorAll("[data-prac]").forEach(b => b.onclick = () => lesson(unitById(b.dataset.prac)));
-  on("m-note", noteView); on("m-guide", guideView); on("t-guide", guideView); on("t-asks", asksView); on("m-set", settingsView); on("m-words", wordBook); on("m-read", readList); on("m-units", unitList); on("m-log", logView); on("m-bk", backupView); on("m-redo", placement); on("redo2", placement);
+  on("m-note", noteView); on("m-guide", guideView); on("t-guide", guideView); on("t-asks", asksView); on("m-set", settingsView); on("m-words", wordBook); on("m-read", readList); on("m-units", unitList); on("m-log", logView); on("m-bk", backupView); on("m-redo", placement); on("redo2", () => placement(CURRICULUM.filter(u => S.placement.scores[u.id] === undefined)));
   on("m-reset", () => { if (confirm("進捗・間違いノート・単語・記録をすべて消します。元に戻せません。よろしいですか？\n（先にバックアップをとっておくと安心です）" + (window.Cloud && Cloud.user ? "\n⚠ ログイン中なので、クラウドの記録も消えます。" : ""))) { localStorage.removeItem(KEY); S = fresh(); save(); home(); } });
 }
 
 // ---------- 実力チェック（できた単元は1問で次へ） ----------
-function placement() {
+// list を渡すと、その単元だけチェックして今の結果に足す（増えた単元用）
+function placement(list) {
+  const part = Array.isArray(list), L = part ? list : CURRICULUM;
   let ui = 0, k = 0; const scores = {}, rows = [];
   const step = () => {
-    if (ui >= CURRICULUM.length) return placementResult(scores, rows);
-    const u = CURRICULUM[ui], q = u.placement[k];
-    $app.innerHTML = `<div class="card"><div class="muted">実力チェック　単元 ${ui + 1} / ${CURRICULUM.length}</div>
-      <div class="progress"><div style="width:${ui / CURRICULUM.length * 100}%"></div></div><div id="qbox"></div></div>
+    if (ui >= L.length) return placementResult(scores, rows, part);
+    const u = L[ui], q = u.placement[k];
+    $app.innerHTML = `<div class="card"><div class="muted">実力チェック　単元 ${ui + 1} / ${L.length}</div>
+      <div class="progress"><div style="width:${ui / L.length * 100}%"></div></div><div id="qbox"></div></div>
       <button class="sub muted" id="quit">ここで中断してホームへ（結果は保存されません）</button>`;
     document.getElementById("quit").onclick = home;
     renderQuestion(document.getElementById("qbox"), q, (ok, text) => {
@@ -434,13 +439,14 @@ function placement() {
   };
   step();
 }
-function placementResult(scores, rows) {
-  S.placement = { date: today(), scores };
+function placementResult(scores, rows, part) {
+  const n = Object.keys(scores).length;
+  if (part) Object.assign(S.placement.scores, scores); else S.placement = { date: today(), scores };
   const good = Object.values(scores).filter(s => s === 2).length;
-  S.log.push({ date: today(), title: "実力チェック（できた単元）", score: good, of: CURRICULUM.length });
+  S.log.push({ date: today(), title: part ? "実力チェック（増えた単元）" : "実力チェック（できた単元）", score: good, of: n });
   save();
   const weak = CURRICULUM.filter(u => scores[u.id] < 2), first = nextUnit();
-  let h = `<div class="card"><h2>結果：20単元中 ${good} 単元クリア</h2>
+  let h = `<div class="card"><h2>結果：${n}単元中 ${good} 単元クリア</h2>
     ${weak.length ? `<p>あなたが<b>先に固める単元</b>（${weak.length}つ・この順番で進めます）：</p><ul>${weak.map(u => `<li>${esc(u.title)}　<span class="badge ${scores[u.id] ? "b-mid" : "b-weak"}">${scores[u.id] ? "要復習" : "苦手"}</span></li>`).join("")}</ul>` : `<p>チェックした範囲はすべてできています！</p>`}
     ${first ? `<p>👉 最初は「<b>${esc(first.title)}</b>」から始めましょう。</p>` : ""}
     <button class="primary" id="h">ホームへ</button></div>`;
