@@ -84,6 +84,7 @@
 <script src="practical.js"></script>
 <script src="units-extra.js"></script>
 <script src="q-ja.js"></script>
+<script src="reading-quiz.js"></script>
 <script src="audio-index.js"></script>
 <script src="firebase-config.js"></script>
 <script>
@@ -277,7 +278,7 @@ function renderQuestion(box, q, done) {
   let html = `<div class="q">${esc(q.q)}</div>`;
   if (q.listen) html += `<button class="say" style="margin-bottom:10px" data-say="${esc(q.listen)}">🔊 発音を聞く</button>`;
   if (q.type === "choice") {
-    html += q.options.map((o, i) => `<button class="opt" data-i="${i}">${"アイウエ"[i]}．${esc(o)}</button>`).join("");
+    html += q.options.map((o, i) => `<button class="opt" data-i="${i}">${"アイウエオ"[i]}．${esc(o)}</button>`).join("");
   } else if (q.type === "input") {
     html += `<input type="text" id="inp" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="ここに英語で入力">
              <button class="primary" id="chk" style="margin-top:10px">答える</button>`;

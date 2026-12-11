@@ -294,7 +294,7 @@ Object.assign(window.EX_KANA, {
 // 前置詞は唱えて覚える（毎日やること → 覚えたか試す → 実用編）
 Object.assign(window.DAILY, {
 u21: { title: "前置詞 at・on・in を唱える", say: "at seven. on Monday. in April. in winter. at the station. on the desk. in the box. in Akita.",
-  rows: [["at ＋ 時刻", "アット", "点：at seven（7時に）"], ["on ＋ 曜日・日付", "オン", "面：on Monday（月曜日に）"], ["in ＋ 月・季節・年", "イン", "箱：in April、in winter"], ["at the station", "アット ザ ステイション", "地点：駅で"], ["on the desk", "オン ザ デスク", "くっつく：机の上に"], ["in the box / in Akita", "イン ザ ボックス／イン アキタ", "中・広い場所：箱の中に／秋田で"]] }
+  rows: [["at ＋ 時刻", "アット", "点：at seven（7時に）"], ["on ＋ 曜日・日付", "オン", "面：on Monday（月曜日に）"], ["in ＋ 月・季節・年", "イン", "箱：in April（4月に）、in winter（冬に）"], ["at the station", "アット ザ ステイション", "地点：駅で"], ["on the desk", "オン ザ デスク", "くっつく：机の上に"], ["in the box / in Akita", "イン ザ ボックス／イン アキタ", "中・広い場所：箱の中に／秋田で"]] }
 });
 window.DRILL.u21 = [
   C("The concert starts ( ) 6 p.m.", ["at", "on", "in"], 0, "時刻 → at"),
