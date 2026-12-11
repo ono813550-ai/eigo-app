@@ -8,7 +8,7 @@ u01: [
   "<b>唱えて覚える</b>：「I am（アイ アム）、You are（ユー アー）、He is（ヒー イズ）、She is（シー イズ）、It is（イット イズ）、We are（ウィー アー）、They are（ゼイ アー）」",
   "<b>使い分けのルール</b>：I → am／you と2人以上 → are／he・she・it と1人・1つ → is。Tom and I（トム アンド アイ）も2人なので are。",
   "否定文は be動詞の<b>後ろに not</b>：I am <b>not</b> busy.（アイ アム ノット ビズィ）",
-  "疑問文は be動詞を前に<b>ひっくり返すだけ</b>：You are → <b>Are you</b>？ 答えは Yes, I am. ／ No, I'm not."
+  "疑問文は be動詞を前に<b>ひっくり返すだけ</b>：You are → <b>Are you</b>？ 答えは Yes, I am.（はい、そうです）／ No, I'm not.（いいえ、ちがいます）"
 ],
 u02: [
   "一般動詞 ＝ be動詞以外の動詞。play（プレイ）・like（ライク）・go（ゴウ）など、動きや気持ちを表す。",
@@ -19,7 +19,7 @@ u02: [
   "does・doesn't を使ったら、s は does が持っていく。だから動詞は元の形：He doesn't <b>play</b>。"
 ],
 u03: [
-  "疑問詞は<b>文の先頭</b>。後ろはふつうの疑問文の形：Where <b>do you</b> live?",
+  "疑問詞は<b>文の先頭</b>。後ろはふつうの疑問文の形：Where <b>do you</b> live?（どこに住んでいますか？）",
   "<b>答えを想像する</b>のがコツ。答えが場所なら Where、時間なら When、人なら Who。",
   "<table><tr><td>what（ワット）</td><td>何</td></tr><tr><td>who（フー）</td><td>だれ</td></tr><tr><td>where（ウェア）</td><td>どこ</td></tr><tr><td>when（ウェン）</td><td>いつ</td></tr><tr><td>why（ワイ）</td><td>なぜ</td></tr><tr><td>how（ハウ）</td><td>どう・どうやって</td></tr><tr><td>which（ウィッチ）</td><td>どちら</td></tr><tr><td>whose（フーズ）</td><td>だれの</td></tr></table>",
   "セットは丸ごと覚える：How many（ハウ メニー）＋複数の名詞 いくつ／How much（ハウ マッチ）いくら／How old（ハウ オウルド）何歳／What time（ワット タイム）何時"
@@ -33,14 +33,15 @@ u04: [
   "「私」の I（アイ）は<b>文のどこにあってもいつも大文字</b>。"
 ],
 u05: [
-  "<b>九九のように唱える</b>（ホームの「毎日やること」に出ます）：<br><table><tr><th>〜は</th><th>〜の</th><th>〜を・に</th><th>〜のもの</th></tr><tr><td>I（アイ）</td><td>my（マイ）</td><td>me（ミー）</td><td>mine（マイン）</td></tr><tr><td>you（ユー）</td><td>your（ユア）</td><td>you（ユー）</td><td>yours（ユアズ）</td></tr><tr><td>he（ヒー）</td><td>his（ヒズ）</td><td>him（ヒム）</td><td>his（ヒズ）</td></tr><tr><td>she（シー）</td><td>her（ハー）</td><td>her（ハー）</td><td>hers（ハーズ）</td></tr><tr><td>it（イット）</td><td>its（イッツ）</td><td>it（イット）</td><td>なし</td></tr><tr><td>we（ウィー）</td><td>our（アワー）</td><td>us（アス）</td><td>ours（アワーズ）</td></tr><tr><td>they（ゼイ）</td><td>their（ゼア）</td><td>them（ゼム）</td><td>theirs（ゼアズ）</td></tr></table>",
+  "<b>九九のように唱える</b>（ホームの「毎日やること」に出ます）：<br><table><tr><th>だれ</th><th>〜は</th><th>〜の</th><th>〜を・に</th><th>〜のもの</th></tr><tr><th>私</th><td>I（アイ）<br><small>私は</small></td><td>my（マイ）<br><small>私の</small></td><td>me（ミー）<br><small>私を・に</small></td><td>mine（マイン）<br><small>私のもの</small></td></tr><tr><th>あなた</th><td>you（ユー）<br><small>あなたは</small></td><td>your（ユア）<br><small>あなたの</small></td><td>you（ユー）<br><small>あなたを・に</small></td><td>yours（ユアズ）<br><small>あなたのもの</small></td></tr><tr><th>彼</th><td>he（ヒー）<br><small>彼は</small></td><td>his（ヒズ）<br><small>彼の</small></td><td>him（ヒム）<br><small>彼を・に</small></td><td>his（ヒズ）<br><small>彼のもの</small></td></tr><tr><th>彼女</th><td>she（シー）<br><small>彼女は</small></td><td>her（ハー）<br><small>彼女の</small></td><td>her（ハー）<br><small>彼女を・に</small></td><td>hers（ハーズ）<br><small>彼女のもの</small></td></tr><tr><th>それ</th><td>it（イット）<br><small>それは</small></td><td>its（イッツ）<br><small>それの</small></td><td>it（イット）<br><small>それを・に</small></td><td>なし</td></tr><tr><th>私たち</th><td>we（ウィー）<br><small>私たちは</small></td><td>our（アワー）<br><small>私たちの</small></td><td>us（アス）<br><small>私たちを・に</small></td><td>ours（アワーズ）<br><small>私たちのもの</small></td></tr><tr><th>彼ら・それら</th><td>they（ゼイ）<br><small>彼ら・それらは</small></td><td>their（ゼア）<br><small>彼ら・それらの</small></td><td>them（ゼム）<br><small>彼ら・それらを・に</small></td><td>theirs（ゼアズ）<br><small>彼ら・それらのもの</small></td></tr></table>",
+  "I ＝ 私、you ＝ あなた、he ＝ 彼、she ＝ 彼女、it ＝ それ、we ＝ 私たち、they ＝ 彼ら。<b>まず「だれ」かを覚えて、次に形（は・の・を・のもの）を覚える</b>。",
   "<b>置く場所で決まる</b>：文の最初 →「は」の形／名詞の前 →「の」の形／動詞や with・for の<b>後ろ</b> →「を・に」の形／それだけで使う →「のもの」の形。",
   "「のもの」は<b>「の」の形 ＋ s</b> が多い（your→yours、her→hers、our→ours、their→theirs）。例外は mine と his だけ。",
   "<b>it（それ）に注意</b>：「それの」は <b>its</b>（イッツ）。<b>it's</b> は it is の短い形なので別物！ The dog wags <b>its</b> tail.（その犬はしっぽをふる）。it には「のもの」の形はありません。",
   "<b>ミニ物語で覚える</b>：He has a dog. His dog likes him. The dog is his.（ヒー ハズ ア ドッグ。ヒズ ドッグ ライクス ヒム。ザ ドッグ イズ ヒズ）＝彼は犬を飼っている。彼の犬は彼が好き。その犬は彼のもの。"
 ],
 u06: [
-  "命令文は「<b>主語を消して、動詞の元の形から始める</b>」：You open the door. → <b>Open</b> the door.（オウプン ザ ドア）",
+  "命令文は「<b>主語を消して、動詞の元の形から始める</b>」：You open the door.（あなたはドアを開ける）→ <b>Open</b> the door.（オウプン ザ ドア＝ドアを開けなさい）",
   "be動詞の命令文は <b>Be</b>：Be quiet.（ビー クワイエット）静かにしなさい。",
   "「〜しないで」は<b>いつも Don't</b>（ドウント）。相手（you）に言うので doesn't は使いません。",
   "「〜しましょう」は <b>Let's</b>（レッツ）＋動詞。please（プリーズ）をつけるとていねい。",
@@ -49,7 +50,7 @@ u06: [
 ],
 u07: [
   "「今〜している最中」＝ <b>be ＋ ing</b>。be を忘れやすいので「am・is・are と ing はいつもセット」。",
-  "否定文は be の後ろに not：I'm <b>not</b> watching TV.　疑問文は be を先頭に：<b>Are</b> you cooking?",
+  "否定文は be の後ろに not：I'm <b>not</b> watching TV.（テレビを見ていない）　疑問文は be を先頭に：<b>Are</b> you cooking?（料理しているの？）",
   "ing の付け方は3パターン：そのまま（playing）／e を取る（make → making）／最後の文字を重ねる（run → running・swim → swimming）。",
   "like（好き）・know（知っている）・have（持っている）のような「状態」の動詞は ing にしない。"
 ],
@@ -83,14 +84,14 @@ u12: [
   "① こと：want to（ワントゥ）＝「〜したい」は1セットで覚える。",
   "② ために：I went to Tokyo <b>to see</b> my friend.（トゥ スィー）文の最後に付けることが多い。",
   "③ ための・すべき：work <b>to do</b>（するべき仕事）、something <b>to drink</b>（飲むもの）。名詞のすぐ後ろ。",
-  "<b>It is 〜 to …</b>（イット イズ 〜 トゥ）＝「…することは〜だ」：It is important to study English."
+  "<b>It is 〜 to …</b>（イット イズ 〜 トゥ）＝「…することは〜だ」：It is important to study English.（英語を勉強するのは大切だ）"
 ],
 u13: [
   "ing ＝「〜すること」。文の最初にも置ける：<b>Swimming</b> is fun.（スウィミング イズ ファン）",
   "<b>楽しむ・終える・やめる（enjoy・finish・stop）の後ろは ing</b>（to はダメ）。",
   "<b>したい・望む・決める（want・hope・decide）の後ろは to</b>。",
   "like・start・begin（ライク・スタート・ビギン）は<b>どちらもOK</b>。",
-  "at・for・of・about などの後ろは必ず ing：good at singing（グッド アット スィンギング）＝歌うのが得意／Thank you for helping me."
+  "at・for・of・about などの後ろは必ず ing：good at singing（グッド アット スィンギング）＝歌うのが得意／Thank you for helping me.（手伝ってくれてありがとう）"
 ],
 u14: [
   "<b>than（ザン）を見たら er、the を見たら est</b>。",
@@ -115,7 +116,7 @@ u17: [
   "接続詞は<b>文と文をつなぐ</b>言葉。",
   "when（ウェン）とき／if（イフ）もし／because（ビコーズ）なので／that（ザット）ということ。I think that 〜 の that は<b>省略できる</b>。",
   "and（アンド）そして／but（バット）でも（反対のこと）／so（ソウ）だから（結果）。",
-  "if・when の中は、<b>未来のことでも現在形</b>：If it <b>rains</b> tomorrow, I will stay home."
+  "if・when の中は、<b>未来のことでも現在形</b>：If it <b>rains</b> tomorrow, I will stay home.（もし明日雨なら家にいる）"
 ],
 u18: [
   "名詞の後ろに「<b>説明をくっつける接着剤</b>」。日本語にするときは<b>後ろから</b>訳す。",
@@ -129,7 +130,7 @@ u19: [
   "<b>説明が2語以上なら名詞の後ろ、1語だけなら名詞の前</b>：a <b>sleeping</b> baby（眠っている赤ちゃん）、a <b>broken</b> window（割れた窓）"
 ],
 u20: [
-  "間接疑問：文の中に入った疑問文は<b>疑問詞のあと「主語＋動詞」のふつうの順番</b>に戻る。Where does he live? → I know <b>where he lives</b>.",
+  "間接疑問：文の中に入った疑問文は<b>疑問詞のあと「主語＋動詞」のふつうの順番</b>に戻る。Where does he live?（彼はどこに住んでいる？）→ I know <b>where he lives</b>.（彼がどこに住んでいるか知っている）",
   "仮定法：「現実とちがうこと」は<b>1つ過去にずらす</b>。If I were a bird, I could fly.（イフ アイ ワー ア バード）＝もし鳥なら飛べるのに（本当は鳥じゃない）。",
   "I wish（アイ ウィッシュ）＋過去形 ＝「〜ならいいのに」：I wish I had a car.（持っていないけど）",
   "仮定法の be動詞は、主語に関係なく <b>were</b>。後ろは would・could（ウド・クド）＋ 元の形。"

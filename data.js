@@ -41,9 +41,9 @@ window.CURRICULUM = [
 {
   id: "u02", title: "一般動詞の現在形と三単現の s",
   explain: [
-    "一般動詞は play・like・go のように、動きや気持ちを表す動詞です（be動詞以外の動詞）。",
-    "主語が he・she・it・1人・1つ（三人称単数＝「私」「あなた」以外の1人・1つ）で、今のこと（現在）を言うときは、動詞に <b>s</b> をつけます。<br>play → plays　／　study → studies　／　go → goes　／　have → <b>has</b>",
-    "否定文は <b>doesn't ＋ 動詞の元の形</b>。疑問文は <b>Does ＋ 主語 ＋ 動詞の元の形 〜?</b>（I・you・複数なら don't / Do）。"
+    "一般動詞は play（する・遊ぶ）・like（好き）・go（行く）のように、動きや気持ちを表す動詞です（be動詞以外の動詞）。",
+    "主語が he・she・it・1人・1つ（三人称単数＝「私」「あなた」以外の1人・1つ）で、今のこと（現在）を言うときは、動詞に <b>s</b> をつけます。<br>play（する）→ plays　／　study（勉強する）→ studies　／　go（行く）→ goes　／　have（持っている）→ <b>has</b>",
+    "否定文（〜しない）は <b>doesn't ＋ 動詞の元の形</b>（doesn't ＝ does not の短い形）。疑問文は <b>Does ＋ 主語 ＋ 動詞の元の形 〜?</b>（I・you・複数なら don't / Do）。"
   ],
   examples: [["She plays tennis every day.", "彼女は毎日テニスをします。"], ["He doesn't like dogs.", "彼は犬が好きではありません。"], ["Does your father work on a farm? — Yes, he does.", "あなたのお父さんは農場で働いていますか？ — はい。"]],
   questions: [
@@ -95,9 +95,9 @@ window.CURRICULUM = [
 {
   id: "u04", title: "名詞の複数形と a / an",
   explain: [
-    "数えられる名詞（りんご・犬など）が2つ以上なら、後ろに <b>s</b>（es）をつけます。dog → dogs　／　box → boxes　／　形が変わるもの：child → <b>children</b>、man → men",
-    "「りんごが好き」のように、ある物を<b>ひっくるめて</b>言うときも複数形：I like <b>apples</b>.",
-    "1つのときは a、母音（ア・イ・ウ・エ・オの音）で始まる語には <b>an</b>：an apple。数えられない名詞（water・rice・milk など）には a も s もつけません。",
+    "数えられる名詞（りんご・犬など）が2つ以上なら、後ろに <b>s</b>（es）をつけます。dog（犬）→ dogs　／　box（箱）→ boxes　／　形が変わるもの：child（子ども）→ <b>children</b>、man（男の人）→ men",
+    "「りんごが好き」のように、ある物を<b>ひっくるめて</b>言うときも複数形：I like <b>apples</b>.（私はりんごが好きです）",
+    "1つのときは a、母音（ア・イ・ウ・エ・オの音）で始まる語には <b>an</b>：an apple（りんご1個）。数えられない名詞（water 水・rice 米・milk 牛乳 など）には a も s もつけません。",
     "「私」の <b>I</b> は、文のどこにあっても必ず大文字です。"
   ],
   examples: [["I have two dogs.", "私は犬を2匹飼っています。"], ["I like apples.", "私はりんごが好きです。"], ["We grow rice in Akita.", "私たちは秋田で米を育てています。"]],
@@ -123,8 +123,9 @@ window.CURRICULUM = [
 {
   id: "u05", title: "代名詞（I / my / me / mine）",
   explain: [
-    "代名詞は、名前の代わりに使う言葉です。文の中の役割で形が変わります。",
-    "<table style='width:100%;font-size:14px'><tr><th>〜は</th><th>〜の</th><th>〜を・に</th><th>〜のもの</th></tr><tr><td>I</td><td>my</td><td>me</td><td>mine</td></tr><tr><td>you</td><td>your</td><td>you</td><td>yours</td></tr><tr><td>he</td><td>his</td><td>him</td><td>his</td></tr><tr><td>she</td><td>her</td><td>her</td><td>hers</td></tr><tr><td>it</td><td>its</td><td>it</td><td>—</td></tr><tr><td>we</td><td>our</td><td>us</td><td>ours</td></tr><tr><td>they</td><td>their</td><td>them</td><td>theirs</td></tr></table>",
+    "代名詞は、名前の代わりに使う言葉です。I ＝「私」、you ＝「あなた」、he ＝「彼」のように、人や物を指します。文の中の役割（は・の・を・のもの）で形が変わります。",
+    "例：<b>I</b> like Ken.（私はケンが好き）／ <b>my</b> bag（私のかばん）／ Ken likes <b>me</b>.（ケンは私が好き）／ This bag is <b>mine</b>.（このかばんは私のもの）",
+    "<table style='width:100%;font-size:14px'><tr><th>だれ</th><th>〜は</th><th>〜の</th><th>〜を・に</th><th>〜のもの</th></tr><tr><th>私</th><td>I<br><small>私は</small></td><td>my<br><small>私の</small></td><td>me<br><small>私を・に</small></td><td>mine<br><small>私のもの</small></td></tr><tr><th>あなた</th><td>you<br><small>あなたは</small></td><td>your<br><small>あなたの</small></td><td>you<br><small>あなたを・に</small></td><td>yours<br><small>あなたのもの</small></td></tr><tr><th>彼</th><td>he<br><small>彼は</small></td><td>his<br><small>彼の</small></td><td>him<br><small>彼を・に</small></td><td>his<br><small>彼のもの</small></td></tr><tr><th>彼女</th><td>she<br><small>彼女は</small></td><td>her<br><small>彼女の</small></td><td>her<br><small>彼女を・に</small></td><td>hers<br><small>彼女のもの</small></td></tr><tr><th>それ</th><td>it<br><small>それは</small></td><td>its<br><small>それの</small></td><td>it<br><small>それを・に</small></td><td>—<br><small></small></td></tr><tr><th>私たち</th><td>we<br><small>私たちは</small></td><td>our<br><small>私たちの</small></td><td>us<br><small>私たちを・に</small></td><td>ours<br><small>私たちのもの</small></td></tr><tr><th>彼ら・それら</th><td>they<br><small>彼ら・それらは</small></td><td>their<br><small>彼ら・それらの</small></td><td>them<br><small>彼ら・それらを・に</small></td><td>theirs<br><small>彼ら・それらのもの</small></td></tr></table>",
     "「〜を・に」の形（me・him など）は、動詞や with・for などの<b>後ろ</b>に置きます。"
   ],
   examples: [["This is my bike.", "これは私の自転車です。"], ["I know him.", "私は彼を知っています。"], ["This bag is mine.", "このかばんは私のものです。"]],
@@ -150,9 +151,9 @@ window.CURRICULUM = [
 {
   id: "u06", title: "命令文・There is / There are",
   explain: [
-    "命令文（〜しなさい）は、主語を書かずに<b>動詞の元の形</b>で始めます：Open the door.　be動詞なら <b>Be</b> quiet.",
-    "「〜しないで」は <b>Don't ＋ 動詞</b>。「〜しましょう」は <b>Let's ＋ 動詞</b>。please をつけるとていねいになります。",
-    "「（場所）に〜がある・いる」は <b>There is ＋ 1つ</b>／<b>There are ＋ 2つ以上</b>。疑問文は Is there 〜? / Are there 〜?"
+    "命令文（〜しなさい）は、主語を書かずに<b>動詞の元の形</b>で始めます：Open the door.（ドアを開けなさい）　be動詞なら <b>Be</b> quiet.（静かにしなさい）",
+    "「〜しないで」は <b>Don't ＋ 動詞</b>。「〜しましょう」は <b>Let's ＋ 動詞</b>。please（どうぞ・お願いします）をつけるとていねいになります。",
+    "「（場所）に〜がある・いる」は <b>There is ＋ 1つ</b>／<b>There are ＋ 2つ以上</b>。疑問文（〜がありますか？）は Is there 〜? / Are there 〜?"
   ],
   examples: [["Open the window, please.", "窓を開けてください。"], ["Don't run here.", "ここで走らないで。"], ["There are three cows on the farm.", "農場に牛が3頭います。"]],
   questions: [
@@ -179,8 +180,8 @@ window.CURRICULUM = [
   explain: [
     "今まさに「〜している」ところは <b>be動詞 ＋ 動詞ing</b>。",
     "否定文は be動詞の後ろに not、疑問文は be動詞を先頭に。",
-    "ing の作り方：make → <b>making</b>（e を取る）／ run → <b>running</b>、swim → <b>swimming</b>（最後の文字を重ねる）",
-    "like・know・have（持っている）のような「状態」の動詞は、ふつう進行形にしません。"
+    "ing の作り方：make（作る）→ <b>making</b>（e を取る）／ run（走る）→ <b>running</b>、swim（泳ぐ）→ <b>swimming</b>（最後の文字を重ねる）",
+    "like（好き）・know（知っている）・have（持っている）のような「状態」の動詞は、ふつう進行形にしません。"
   ],
   examples: [["I am studying English now.", "私は今、英語を勉強しています。"], ["She is not watching TV.", "彼女はテレビを見ていません。"], ["What are you doing? — I'm cooking.", "何をしているの？ — 料理しているよ。"]],
   questions: [
@@ -205,7 +206,7 @@ window.CURRICULUM = [
 {
   id: "u08", title: "一般動詞の過去形",
   explain: [
-    "過去のこと（〜した）は動詞を過去形にします。<br>play → <b>played</b>（ed をつける）　／　go → <b>went</b>、buy → <b>bought</b>、have → <b>had</b>（形が変わる）",
+    "過去のこと（〜した）は動詞を過去形にします。<br>play（する）→ <b>played</b>（ed をつける）　／　go（行く）→ <b>went</b>、buy（買う）→ <b>bought</b>、have（持っている）→ <b>had</b>（形が変わる）",
     "否定文（〜しなかった）は <b>didn't ＋ 動詞の元の形</b>。疑問文（〜しましたか？）は <b>Did ＋ 主語 ＋ 動詞の元の形 〜?</b>",
     "⚠ did を使ったら、後ろの動詞は元の形に戻す（✗ didn't played → ○ didn't play）。",
     "過去を表す言葉：yesterday（昨日）／ last week（先週）／ last year（去年）／ 〜 ago（〜前）"
@@ -321,7 +322,7 @@ window.CURRICULUM = [
     "① <b>〜すること</b>：I want <u>to go</u>.（行くことを望む＝行きたい）",
     "② <b>〜するために</b>：I went to the store <u>to buy</u> milk.（牛乳を買うために）",
     "③ <b>〜するための・〜すべき</b>：I have a lot of work <u>to do</u>.（するべき仕事）",
-    "It is 〜 to …：「…することは〜だ」 It is important <u>to study</u> English."
+    "It is 〜 to …：「…することは〜だ」 It is important <u>to study</u> English.（英語を勉強することは大切だ）"
   ],
   examples: [["I want to be a farmer.", "私は農家になりたい。"], ["I went to Tokyo to see my friend.", "友達に会うために東京へ行った。"], ["I have a lot of homework to do.", "やるべき宿題がたくさんある。"]],
   questions: [
@@ -347,8 +348,8 @@ window.CURRICULUM = [
   id: "u13", title: "動名詞（〜ing ＝ 〜すること）",
   explain: [
     "<b>動詞ing</b> で「〜すること」という意味の名詞になります：<u>Swimming</u> is fun.（泳ぐことは楽しい）",
-    "enjoy・finish・stop の後ろは <b>ing</b>（to はダメ）。want・hope・decide の後ろは <b>to</b>。like・start・begin はどちらもOK。",
-    "at・for・of・about などの前置詞の後ろも ing：I'm good at <u>singing</u>.／Thank you for <u>helping</u> me."
+    "enjoy（楽しむ）・finish（終える）・stop（やめる）の後ろは <b>ing</b>（to はダメ）。want（したい）・hope（望む）・decide（決める）の後ろは <b>to</b>。like（好き）・start（始める）・begin（始める）はどちらもOK。",
+    "at・for・of・about などの前置詞の後ろも ing：I'm good at <u>singing</u>.（私は歌うのが得意）／Thank you for <u>helping</u> me.（手伝ってくれてありがとう）"
   ],
   examples: [["I enjoy playing the guitar.", "私はギターをひくのを楽しむ。"], ["Reading books is fun.", "本を読むことは楽しい。"], ["He is good at cooking.", "彼は料理が得意です。"]],
   questions: [
@@ -374,8 +375,8 @@ window.CURRICULUM = [
   id: "u14", title: "比較（〜より・いちばん・同じくらい）",
   explain: [
     "2つを比べて「〜より…だ」は <b>形容詞＋er ＋ than</b>。than（〜より）が見えたら er の形！",
-    "3つ以上の中で「いちばん…」は <b>the ＋ 形容詞＋est ＋ in / of</b>（in ＋ 場所・グループ、of ＋ 数・all）。",
-    "長い単語は er / est の代わりに <b>more / most</b>：more beautiful、the most beautiful。形が変わるもの：good → better → best",
+    "3つ以上の中で「いちばん…」は <b>the ＋ 形容詞＋est ＋ in / of</b>（in ＋ 場所・グループ：in my class クラスの中で、of ＋ 数・all：of the three 3つの中で）。",
+    "長い単語は er / est の代わりに <b>more / most</b>：more beautiful（より美しい）、the most beautiful（いちばん美しい）。形が変わるもの：good（よい）→ better（よりよい）→ best（いちばんよい）",
     "「同じくらい…」は <b>as ＋ 形容詞の元の形 ＋ as</b>。"
   ],
   examples: [["This apple is bigger than that one.", "このりんごはあのりんごより大きい。"], ["Ken is the tallest in his class.", "ケンはクラスでいちばん背が高い。"], ["This book is more interesting than that one.", "この本はあの本よりおもしろい。"]],
@@ -402,7 +403,7 @@ window.CURRICULUM = [
   id: "u15", title: "受け身（be ＋ 過去分詞）",
   explain: [
     "「〜される・〜されている」は <b>be動詞 ＋ 過去分詞</b>。「〜によって」は <b>by 〜</b>。",
-    "過去分詞の形：ふつうは ed（used・loved）。形が変わるもの：make → <b>made</b>、speak → <b>spoken</b>、write → <b>written</b>、build → <b>built</b>、eat → <b>eaten</b>、grow → <b>grown</b>",
+    "過去分詞の形：ふつうは ed（used 使われる・loved 愛される）。形が変わるもの：make（作る）→ <b>made</b>、speak（話す）→ <b>spoken</b>、write（書く）→ <b>written</b>、build（建てる）→ <b>built</b>、eat（食べる）→ <b>eaten</b>、grow（育てる）→ <b>grown</b>",
     "過去（〜された）は was / were ＋ 過去分詞。否定文・疑問文は be動詞のルールと同じです。"
   ],
   examples: [["English is spoken in many countries.", "英語は多くの国で話されている。"], ["This temple was built 300 years ago.", "この寺は300年前に建てられた。"], ["This cake was made by my mother.", "このケーキは母が作った（母によって作られた）。"]],
@@ -429,10 +430,10 @@ window.CURRICULUM = [
   id: "u16", title: "現在完了（have ＋ 過去分詞）",
   explain: [
     "<b>have（has）＋ 過去分詞</b> は、過去から今につながっていることを表します。意味は3つ。",
-    "① <b>継続</b>（ずっと〜している）：for（〜の間）／ since（〜から）　I have lived in Akita for ten years.",
-    "② <b>経験</b>（〜したことがある）：ever／never／before／〜 times　I have been to Tokyo twice.",
-    "③ <b>完了</b>（もう〜した・ちょうど〜した）：already／just／yet　I have just finished lunch.",
-    "疑問文は Have you 〜?、否定文は haven't。"
+    "① <b>継続</b>（ずっと〜している）：for（〜の間）／ since（〜から）　I have lived in Akita for ten years.（10年間ずっと秋田に住んでいる）",
+    "② <b>経験</b>（〜したことがある）：ever（今までに）／never（一度も〜ない）／before（以前に）／〜 times（〜回）　I have been to Tokyo twice.（東京に2回行ったことがある）",
+    "③ <b>完了</b>（もう〜した・ちょうど〜した）：already（もう）／just（ちょうど）／yet（もう・まだ）　I have just finished lunch.（ちょうど昼ごはんを食べ終えた）",
+    "疑問文は Have you 〜?（〜したことがありますか？・もう〜しましたか？）、否定文は haven't（＝have not）。"
   ],
   examples: [["I have lived in Akita for ten years.", "私は10年間秋田に住んでいます。"], ["Have you ever been to Hokkaido?", "北海道に行ったことがありますか？"], ["I have just finished lunch.", "ちょうど昼ごはんを食べ終えたところです。"]],
   questions: [
@@ -460,7 +461,7 @@ window.CURRICULUM = [
     "接続詞は文と文をつなぐ言葉です。",
     "<b>when</b> 〜するとき／<b>if</b> もし〜なら／<b>because</b> 〜なので／<b>that</b> 〜ということ（I think that 〜。that は省略できる）",
     "<b>and</b> そして／<b>but</b> しかし／<b>so</b> だから",
-    "⚠ when や if の中では、未来のことでも<b>現在形</b>：If it <u>rains</u> tomorrow, I will stay home."
+    "⚠ when や if の中では、未来のことでも<b>現在形</b>：If it <u>rains</u> tomorrow, I will stay home.（もし明日雨なら、家にいます）"
   ],
   examples: [["When I got home, my mother was cooking.", "私が帰ったとき、母は料理をしていた。"], ["I think that English is important.", "英語は大切だと思う。"], ["I stayed home because it was raining.", "雨が降っていたので家にいた。"]],
   questions: [
@@ -540,8 +541,8 @@ window.CURRICULUM = [
 {
   id: "u20", title: "間接疑問・仮定法（中3の仕上げ）",
   explain: [
-    "<b>間接疑問</b>：疑問文を文の中に入れると、疑問詞の後ろは<b>主語 ＋ 動詞</b>のふつうの順番になります。<br>Where does he live? → I know <u>where he lives</u>.",
-    "<b>仮定法</b>：今の事実とちがうこと（「もし〜なら…なのに」）は<b>過去形</b>を使います。<br>If I <u>were</u> a bird, I <u>could</u> fly.（鳥じゃないけど）／ I wish I <u>had</u> a car.（持っていないけど）",
+    "<b>間接疑問</b>：疑問文を文の中に入れると、疑問詞の後ろは<b>主語 ＋ 動詞</b>のふつうの順番になります。<br>Where does he live?（彼はどこに住んでいる？）→ I know <u>where he lives</u>.（彼がどこに住んでいるか知っている）",
+    "<b>仮定法</b>：今の事実とちがうこと（「もし〜なら…なのに」）は<b>過去形</b>を使います。<br>If I <u>were</u> a bird, I <u>could</u> fly.（もし鳥なら飛べるのに。本当は鳥じゃない）／ I wish I <u>had</u> a car.（車があればいいのに。本当は持っていない）",
     "仮定法の be動詞は、主語に関係なく <b>were</b>。後ろは would / could ＋ 元の形。"
   ],
   examples: [["I don't know where he lives.", "彼がどこに住んでいるか知らない。"], ["Do you know what time it is?", "今何時か知っていますか？"], ["If I had time, I would help you.", "時間があれば手伝うのに。"]],

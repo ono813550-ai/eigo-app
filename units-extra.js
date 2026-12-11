@@ -35,8 +35,8 @@ const EXTRA_UNITS = [
 {
   id: "u22", title: "some / any・something など",
   explain: [
-    "<b>some</b>（いくつか・いくらか）はふつうの文、<b>any</b> は疑問文と否定文で使います。I have some books. ／ Do you have any books? ／ I don't have any books.",
-    "ただし、すすめたりお願いしたりするときは疑問文でも some：Would you like some tea?",
+    "<b>some</b>（いくつか・いくらか）はふつうの文、<b>any</b> は疑問文と否定文で使います。I have some books.（本を何冊か持っている）／ Do you have any books?（本を持っている？）／ I don't have any books.（本を1冊も持っていない）",
+    "ただし、すすめたりお願いしたりするときは疑問文でも some：Would you like some tea?（お茶はいかがですか）",
     "something（何か）・someone（だれか）、疑問文・否定文では anything・anyone。nothing ＝ 何も〜ない。",
     "形容詞は後ろに置く：something <b>cold</b>（何か冷たいもの）、something <b>to drink</b>（何か飲むもの）。"
   ],
@@ -65,8 +65,8 @@ const EXTRA_UNITS = [
   explain: [
     "動詞によって、後ろに続く形が決まっています。代表的な3つを覚えましょう。",
     "① <b>動詞 ＋ 様子</b>：look（〜に見える）・become（〜になる）・feel（〜と感じる）・sound（〜に聞こえる）。You look happy.（うれしそうだね）",
-    "② <b>動詞 ＋ 人 ＋ 物</b>（人に物を〜する）：give・show・tell・teach・buy・send。I gave <b>him a book</b>.（彼に本をあげた）＝ I gave a book <b>to him</b>.",
-    "③ <b>動詞 ＋ A ＋ B</b>（AをBと呼ぶ・AをBにする）：call・name・make。We call <b>him Ken</b>.（彼をケンと呼ぶ）／ The news made <b>me happy</b>.（そのニュースで私はうれしくなった）"
+    "② <b>動詞 ＋ 人 ＋ 物</b>（人に物を〜する）：give（あげる）・show（見せる）・tell（話す）・teach（教える）・buy（買ってあげる）・send（送る）。I gave <b>him a book</b>.（彼に本をあげた）＝ I gave a book <b>to him</b>.",
+    "③ <b>動詞 ＋ A ＋ B</b>（AをBと呼ぶ・AをBにする）：call（呼ぶ）・name（名づける）・make（〜にする）。We call <b>him Ken</b>.（彼をケンと呼ぶ）／ The news made <b>me happy</b>.（そのニュースで私はうれしくなった）"
   ],
   examples: [["You look tired.", "疲れているように見えるね。"], ["My father gave me a watch.", "父が私に腕時計をくれました。"], ["Please call me Dai.", "ダイと呼んでください。"]],
   questions: [
@@ -91,10 +91,10 @@ const EXTRA_UNITS = [
 {
   id: "u25", title: "不定詞の発展（want 人 to / how to / It is 〜 for 人 to）",
   explain: [
-    "<b>疑問詞 ＋ to</b>：how to 〜（〜のしかた）／ what to 〜（何を〜すべきか）／ where to 〜（どこで〜すべきか）。I don't know how to use this.",
-    "<b>want ＋ 人 ＋ to 〜</b>：（人に）〜してほしい。I want you to help me.　同じ形：tell 人 to 〜（〜するように言う）／ ask 人 to 〜（〜するように頼む）",
-    "<b>It is 〜 for 人 to …</b>：（人にとって）…することは〜だ。It is easy for me to swim.",
-    "<b>too 〜 to …</b>：〜すぎて…できない。I'm too tired to walk."
+    "<b>疑問詞 ＋ to</b>：how to 〜（〜のしかた）／ what to 〜（何を〜すべきか）／ where to 〜（どこで〜すべきか）。I don't know how to use this.（これの使い方がわからない）",
+    "<b>want ＋ 人 ＋ to 〜</b>：（人に）〜してほしい。I want you to help me.（あなたに手伝ってほしい）　同じ形：tell 人 to 〜（〜するように言う）／ ask 人 to 〜（〜するように頼む）",
+    "<b>It is 〜 for 人 to …</b>：（人にとって）…することは〜だ。It is easy for me to swim.（私にとって泳ぐのは簡単だ）",
+    "<b>too 〜 to …</b>：〜すぎて…できない。I'm too tired to walk.（疲れすぎて歩けない）"
   ],
   examples: [["Can you tell me how to get to the station?", "駅への行き方を教えてくれますか？"], ["I want you to come to my party.", "あなたにパーティーに来てほしい。"], ["It is difficult for me to speak English.", "私にとって英語を話すのは難しい。"]],
   questions: [
@@ -121,8 +121,8 @@ const EXTRA_UNITS = [
   explain: [
     "let・help・make の後ろに「人 ＋ 動詞」が来ると、動詞は <b>to なしの元の形</b>になります。",
     "<b>let</b> 人 〜：（人に）〜させてあげる（自由に）。Let me try.（私にやらせて）",
-    "<b>help</b> 人 〜：（人が）〜するのを手伝う。I helped my father wash the car.",
-    "<b>make</b> 人 〜：（人に）むりやり〜させる。My mother made me clean my room."
+    "<b>help</b> 人 〜：（人が）〜するのを手伝う。I helped my father wash the car.（父が車を洗うのを手伝った）",
+    "<b>make</b> 人 〜：（人に）むりやり〜させる。My mother made me clean my room.（母は私に部屋をそうじさせた）"
   ],
   examples: [["Let me introduce myself.", "自己紹介させてください。"], ["Can you help me carry this box?", "この箱を運ぶのを手伝ってくれる？"], ["The movie made me cry.", "その映画で泣いてしまった。"]],
   questions: [
@@ -148,9 +148,9 @@ const EXTRA_UNITS = [
   id: "u23", title: "感嘆文（What a 〜! / How 〜!）",
   explain: [
     "「なんて〜なんだ！」と気持ちを強く表す文を感嘆文といいます。",
-    "<b>What ＋ a（an）＋ 形容詞 ＋ 名詞 ＋ (主語 ＋ 動詞)!</b>：What a beautiful flower (this is)!",
-    "<b>How ＋ 形容詞（副詞）＋ (主語 ＋ 動詞)!</b>：How beautiful (this flower is)!",
-    "見分け方：<b>名詞があれば What、なければ How</b>。名詞が複数や数えられないときは a をつけない：What nice people!"
+    "<b>What ＋ a（an）＋ 形容詞 ＋ 名詞 ＋ (主語 ＋ 動詞)!</b>：What a beautiful flower (this is)!（なんて美しい花なんだ！）",
+    "<b>How ＋ 形容詞（副詞）＋ (主語 ＋ 動詞)!</b>：How beautiful (this flower is)!（なんて美しいんだ！）",
+    "見分け方：<b>名詞があれば What、なければ How</b>。名詞が複数や数えられないときは a をつけない：What nice people!（なんていい人たちなんだ！）"
   ],
   examples: [["What a nice day!", "なんていい天気なんだ！"], ["How cute!", "なんてかわいいんだ！"], ["What delicious apples these are!", "これはなんておいしいりんごなんだ！"]],
   questions: [
@@ -177,7 +177,7 @@ const EXTRA_UNITS = [
   explain: [
     "<b>have（has）been ＋ 〜ing</b>：前から今までずっと〜し続けている（動作が続いている）。",
     "I have been studying for two hours.（2時間ずっと勉強している）　期間は for、始まりは since。",
-    "「ずっと」でも、like・know・live のような<b>状態</b>の動詞は現在完了（have ＋ 過去分詞）を使います：I have known him for ten years.",
+    "「ずっと」でも、like（好き）・know（知っている）・live（住んでいる）のような<b>状態</b>の動詞は現在完了（have ＋ 過去分詞）を使います：I have known him for ten years.（彼を10年前から知っている）",
     "疑問文：<b>How long have you been</b> 〜ing?（どのくらい〜しているの？）"
   ],
   examples: [["I have been waiting for an hour.", "1時間ずっと待っています。"], ["It has been raining since this morning.", "今朝からずっと雨が降っています。"], ["How long have you been studying English?", "どのくらい英語を勉強しているの？"]],
@@ -227,29 +227,29 @@ u21: [
   "そのほか：under（アンダー）下に／near（ニア）近くに／by（バイ）そばに・〜で／for（フォー）〜の間・〜のために／from 〜 to …（フロム 〜 トゥ）〜から…まで／before（ビフォー）前・after（アフター）後"
 ],
 u22: [
-  "<b>some はふつうの文、any は疑問文と否定文</b>：I have some. ／ Do you have any? ／ I don't have any.",
-  "例外：すすめる・お願いするときは疑問文でも some：Would you like some tea?（ウド ユー ライク サム ティー）",
+  "<b>some はふつうの文、any は疑問文と否定文</b>：I have some.（いくつか持っている）／ Do you have any?（持っている？）／ I don't have any.（1つも持っていない）",
+  "例外：すすめる・お願いするときは疑問文でも some：Would you like some tea?（お茶はいかが？）（ウド ユー ライク サム ティー）",
   "something（サムスィング）何か・someone（サムワン）だれか → 疑問文・否定文では anything（エニスィング）・anyone（エニワン）。nothing（ナッスィング）＝何も〜ない。",
   "<b>形容詞は後ろ</b>：something <b>cold</b>（何か冷たいもの）、something <b>to drink</b>（何か飲むもの）"
 ],
 u24: [
   "動詞ごとに後ろの形が決まっている。3パターンで覚える。",
-  "① <b>動詞 ＋ 様子</b>：look（ルック）〜に見える／become（ビカム）〜になる／feel（フィール）〜と感じる／sound（サウンド）〜に聞こえる。You look happy.",
-  "② <b>動詞 ＋ 人 ＋ 物</b>（人に物を）：give・show・tell・teach・buy・send。I gave <b>him a book</b>. ＝ I gave a book <b>to him</b>.",
-  "③ <b>動詞 ＋ A ＋ B</b>：call（コール）AをBと呼ぶ／name（ネイム）AをBと名づける／make（メイク）AをBにする。We call <b>him Ken</b>. ／ The news made <b>me happy</b>.",
+  "① <b>動詞 ＋ 様子</b>：look（ルック）〜に見える／become（ビカム）〜になる／feel（フィール）〜と感じる／sound（サウンド）〜に聞こえる。You look happy.（うれしそうだね）",
+  "② <b>動詞 ＋ 人 ＋ 物</b>（人に物を）：give・show・tell・teach・buy・send。I gave <b>him a book</b>. ＝ I gave a book <b>to him</b>.（彼に本をあげた）",
+  "③ <b>動詞 ＋ A ＋ B</b>：call（コール）AをBと呼ぶ／name（ネイム）AをBと名づける／make（メイク）AをBにする。We call <b>him Ken</b>.（彼をケンと呼ぶ）／ The news made <b>me happy</b>.（その知らせで私はうれしくなった）",
   "人の部分は「を・に」の形（me・him・her・us・them）。"
 ],
 u25: [
   "<b>疑問詞 ＋ to</b>：how to（ハウ トゥ）やり方／what to（ワット トゥ）何を〜すべきか／where to（ウェア トゥ）どこで〜すべきか",
-  "<b>want・tell・ask ＋ 人 ＋ to</b>：want 人 to（〜してほしい）／tell 人 to（〜するように言う）／ask 人 to（〜するように頼む）。I want <b>you to</b> help me.",
-  "<b>It is 〜 for 人 to …</b>（人にとって…するのは〜だ）：It is easy <b>for me to</b> swim.",
+  "<b>want・tell・ask ＋ 人 ＋ to</b>：want 人 to（〜してほしい）／tell 人 to（〜するように言う）／ask 人 to（〜するように頼む）。I want <b>you to</b> help me.（あなたに手伝ってほしい）",
+  "<b>It is 〜 for 人 to …</b>（人にとって…するのは〜だ）：It is easy <b>for me to</b> swim.（私にとって泳ぐのは簡単だ）",
   "<b>too 〜 to …</b>（〜すぎて…できない）：I'm too tired to walk.（トゥー タイアド トゥ ウォーク）"
 ],
 u26: [
   "合言葉は「<b>レット・ヘルプ・メイクは to なし</b>」。let・help・make ＋ 人 ＋ <b>元の形</b>。",
-  "let（レット）＝ させてあげる（自由に）：Let me try.",
-  "help（ヘルプ）＝ 手伝う：I helped my father wash the car.",
-  "make（メイク）＝ むりやりさせる：My mother made me clean my room.",
+  "let（レット）＝ させてあげる（自由に）：Let me try.（私にやらせて）",
+  "help（ヘルプ）＝ 手伝う：I helped my father wash the car.（父が車を洗うのを手伝った）",
+  "make（メイク）＝ むりやりさせる：My mother made me clean my room.（母は私に部屋をそうじさせた）",
   "u25 の want・tell・ask は to あり、ここの let・help・make は to なし。<b>セットで比べて覚える</b>。"
 ],
 u23: [
@@ -257,12 +257,12 @@ u23: [
   "What ＋ a（an）＋ 形容詞 ＋ 名詞！：What a nice day!（ワット ア ナイス デイ）",
   "How ＋ 形容詞（副詞）！：How cute!（ハウ キュート）",
   "後ろの「主語 ＋ 動詞」（this is など）は省略してもOK。",
-  "名詞が複数・数えられないときは a をつけない：What nice people! ／ What nice weather!"
+  "名詞が複数・数えられないときは a をつけない：What nice people!（なんていい人たちだ）／ What nice weather!（なんていい天気だ）"
 ],
 u27: [
   "<b>have（has）been ＋ 〜ing</b> ＝ 前から今まで、ずっと〜し続けている（動作）。",
   "期間は for（〜の間）、始まりは since（〜から）。u16 の現在完了と同じ。",
-  "like・know のような<b>状態</b>の動詞は ing にしない → 現在完了：I have known him for ten years.",
+  "like・know のような<b>状態</b>の動詞は ing にしない → 現在完了：I have known him for ten years.（彼を10年前から知っている）",
   "決まり文句：<b>How long have you been</b> 〜ing?（ハウ ロング ハヴ ユー ビーン）どのくらい〜しているの？"
 ]
 });
