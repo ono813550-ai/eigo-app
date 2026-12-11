@@ -56,6 +56,12 @@
   .modal { position:fixed; inset:0; background:#0006; display:flex; align-items:center; justify-content:center; padding:16px; z-index:10; }
   .modal .card { max-width:420px; width:100%; }
   .acct { padding:12px 16px; }
+  .kana { color:#8a6d1f; font-size:13px; }
+  .hideEn .en, .hideEn .kana { visibility:hidden; } .hideEn .row.shown .en, .hideEn .row.shown .kana { visibility:visible; }
+  .hideEn .row { cursor:pointer; }
+  .tips p { margin:6px 0; } .tips table td { text-align:left; }
+  textarea { width:100%; font:inherit; font-size:16px; padding:10px; border:1px solid var(--line); border-radius:10px; min-height:70px; }
+  .guide h3 { margin-top:14px; }
   table { border-collapse:collapse; } td, th { border:1px solid var(--line); padding:2px 6px; text-align:center; }
 </style>
 </head>
@@ -66,6 +72,8 @@
 <script src="data.js"></script>
 <script src="words.js"></script>
 <script src="reading.js"></script>
+<script src="tips.js"></script>
+<script src="word-kana.js"></script>
 <script src="firebase-config.js"></script>
 <script>
 "use strict";
@@ -82,7 +90,7 @@ function addDays(s, n) { const [y, m, d] = s.split("-").map(Number); return ymd(
 const md = s => s ? +s.slice(5, 7) + "/" + +s.slice(8) : "";
 
 // ---------- 保存データ ----------
-function fresh() { return { v: 2, placement: null, units: {}, srs: {}, words: { items: {}, next: 0, newDate: "", newCount: 0 }, readings: {}, log: [], days: {}, lastAct: 0 }; }
+function fresh() { return { v: 2, placement: null, units: {}, srs: {}, words: { items: {}, next: 0, newDate: "", newCount: 0 }, readings: {}, log: [], days: {}, lastAct: 0, settings: { kana: true, slow: false }, asks: [], guideSeen: false }; }
 function migrate(o) {
   if (!o) return fresh();
   if (o.v === 2) return Object.assign(fresh(), o);
@@ -168,7 +176,7 @@ const unitById = id => CURRICULUM.find(u => u.id === id);
 function speak(text) {
   if (!("speechSynthesis" in window)) { alert("この端末は読み上げに対応していません"); return; }
   speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(text); u.lang = "en-US"; u.rate = 0.85; speechSynthesis.speak(u);
+  const u = new SpeechSynthesisUtterance(text); u.lang = "en-US"; u.rate = S.settings && S.settings.slow ? 0.6 : 0.85; speechSynthesis.speak(u);
 }
 function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 const pick = (a, n) => shuffle(a).slice(0, n);
@@ -257,9 +265,16 @@ function feedbackHtml(q, ok, userText, note) {
     <div>正解：<b>${esc(correctText(q))}</b></div>
     <div class="muted">${esc(q.explain || "")}</div>
     ${note ? `<div class="note">${esc(note)}</div>` : ""}
-    ${st ? `<button class="say" style="margin-top:8px" data-say="${esc(st)}">🔊 正しい文を聞く</button>` : ""}</div>`;
+    ${q.kana && showKana() ? `<div class="kana">${esc(q.kana)}</div>` : ""}
+    ${st ? `<button class="say" style="margin-top:8px" data-say="${esc(st)}">🔊 正しい文を聞く</button>` : ""}
+    <button class="say" style="margin-top:8px" id="askq">❓ ここがわからない（コーチに聞く）</button></div>`;
 }
 function bindSay(root) { root.querySelectorAll("[data-say]").forEach(b => b.onclick = () => speak(b.dataset.say)); }
+const showKana = () => !S.settings || S.settings.kana !== false;
+const wKana = en => (window.WORD_KANA || {})[en] || "";
+const kanaLine = k => k && showKana() ? `<div class="kana">${esc(k)}</div>` : "";
+// 「コーチに聞く」メモ。チャットで「記録見て」と言われたら、コーチがこれを読んで説明する。
+function addAsk(where, q, extra) { S.asks = S.asks || []; S.asks.push(Object.assign({ date: today(), where, q }, extra || {})); save(); }
 
 // 問題をまとめて解く。opts.srs=true なら間違いを復習スケジュールに入れる。opts.onAnswer(item, ok) で個別処理も可。
 function runQuestions(title, items, opts, finish) {
@@ -278,6 +293,7 @@ function runQuestions(title, items, opts, finish) {
       const fb = document.getElementById("fb");
       fb.innerHTML = feedbackHtml(q, ok, text, note) + `<button class="primary" id="nx">${i + 1 < items.length ? "次へ" : "結果を見る"}</button>`;
       bindSay(fb);
+      document.getElementById("askq").onclick = e => { addAsk(title, q.q, { correct: correctText(q), user: text }); e.target.textContent = "✅ コーチに聞くリストに入れました"; e.target.disabled = true; };
       if (ok && sayText(q)) speak(sayText(q));
       document.getElementById("nx").onclick = () => { i++; step(); };
       fb.scrollIntoView({ behavior: "smooth", block: "nearest" });
@@ -321,9 +337,11 @@ function home() {
       <p>まず <b>実力チェック</b>（中学英語20単元・約10分）で、どこから抜けているかを調べます。結果から<b>あなたに合ったスタート地点と順番</b>を決めます。</p>
       <p class="muted">できた単元は1問で次へ進むので、得意な人ほど早く終わります。わからない問題は「わからない」を押してください。それが一番役に立つ答えです。</p>
       <button class="primary" id="go-first">実力チェックを始める</button>
+      <button class="sub" id="wguide">📖 先に「勉強のしかた」を読む（3分）</button>
       <button class="sub" id="imp">💾 バックアップから復元する</button></div>`;
     document.getElementById("go-first").onclick = placement;
     document.getElementById("imp").onclick = backupView;
+    document.getElementById("wguide").onclick = guideView;
     bindAccount();
     return;
   }
@@ -347,6 +365,8 @@ function home() {
      : `<div class="todo"><span class="t">🔤 今日の単語</span>${wordsLeft > 0 ? `<button id="t-wd">もう10語</button>` : `<span class="done">全部覚えた</span>`}</div>`;
   h += nextR ? `<div class="todo"><span class="t">📖 <b>読む練習</b><div class="muted">${esc(nextR.title)}</div></span><button id="t-rd">読む</button></div>`
      : `<div class="todo"><span class="t">📖 読む練習<div class="muted">${lockedR ? "次の文章は「" + esc(unitById(lockedR.needs.find(id => !isPassed(id) && !(S.placement.scores[id] === 2))).title) + "」に合格すると読めます" : "全部読みました"}</div></span></div>`;
+  if (!S.guideSeen) h += `<div class="todo"><span class="t">📖 <b>はじめに：勉強のしかた</b><div class="muted">覚え方と、効率のいいやり方（3分）</div></span><button id="t-guide">読む</button></div>`;
+  if ((S.asks || []).length) h += `<div class="todo"><span class="t">❓ <b>コーチに聞くこと</b> ${S.asks.length}件<div class="muted">チャットで「記録見て」と送ってね</div></span><button id="t-asks">見る</button></div>`;
   h += `</div>`;
 
   const fixedN = CURRICULUM.filter(u => ["fixed", "done"].includes(stage(u.id))).length;
@@ -356,11 +376,13 @@ function home() {
     <div class="muted">合格 ${passN} ／ 定着 ${fixedN} ／ 全${CURRICULUM.length}単元　・　単語 ${learned}語（完全に覚えた ${mastered}語）　・　読んだ文章 ${Object.keys(S.readings).length}/${READINGS.length}</div>
     ${studyPath().map(u => { const s = unitStatus(u); return `<div class="row"><span>${u === nu ? "👉 " : ""}${esc(u.title)}</span><span class="badge ${s.cls}">${s.label}</span></div>`; }).join("")}
     <p class="muted">「合格」の3日後に定着チェック、さらに2週間後にもう一度チェックして「完了」です。</p></div>`;
-  h += `<button class="sub" id="m-note">📒 間違いノート（${Object.keys(S.srs).length}問）</button>
+  h += `<button class="sub" id="m-guide">📖 勉強のしかた・覚え方</button>
+        <button class="sub" id="m-note">📒 間違いノート（${Object.keys(S.srs).length}問）</button>
         <button class="sub" id="m-words">🔤 単語帳（${learned}語）</button>
         <button class="sub" id="m-read">📖 読む練習の一覧</button>
         <button class="sub" id="m-units">📘 単元を選んで学ぶ</button>
         <button class="sub" id="m-log">📈 学習の記録</button>
+        <button class="sub" id="m-set">⚙ 読み方（カタカナ）と音声の設定</button>
         <button class="sub" id="m-bk">💾 バックアップ（記録の保存・復元）</button>
         <button class="sub" id="m-redo">🔁 実力チェックをやり直す</button>
         <button class="sub muted" id="m-reset">データをすべて消す</button>`;
@@ -369,7 +391,7 @@ function home() {
   const on = (id, f) => { const el = document.getElementById(id); if (el) el.onclick = f; };
   on("t-rev", reviewAll); on("t-les", () => lesson(nu)); on("t-wd", wordsNew); on("t-rd", () => readView(nextR));
   $app.querySelectorAll("[data-chk]").forEach(b => b.onclick = () => masteryCheck(checks[+b.dataset.chk]));
-  on("m-note", noteView); on("m-words", wordBook); on("m-read", readList); on("m-units", unitList); on("m-log", logView); on("m-bk", backupView); on("m-redo", placement); on("redo2", placement);
+  on("m-note", noteView); on("m-guide", guideView); on("t-guide", guideView); on("t-asks", asksView); on("m-set", settingsView); on("m-words", wordBook); on("m-read", readList); on("m-units", unitList); on("m-log", logView); on("m-bk", backupView); on("m-redo", placement); on("redo2", placement);
   on("m-reset", () => { if (confirm("進捗・間違いノート・単語・記録をすべて消します。元に戻せません。よろしいですか？\n（先にバックアップをとっておくと安心です）" + (window.Cloud && Cloud.user ? "\n⚠ ログイン中なので、クラウドの記録も消えます。" : ""))) { localStorage.removeItem(KEY); S = fresh(); save(); home(); } });
 }
 
@@ -414,13 +436,34 @@ function placementResult(scores, rows) {
 
 // ---------- 単元の学習 ----------
 function explainHtml(u) {
-  return `<div class="card"><div class="muted">単元</div><h2>${esc(u.title)}</h2>${u.explain.map(p => `<p>${p}</p>`).join("")}</div>
-    <div class="card"><h3>例文（🔊で読み上げ。声に出してまねしよう）</h3>
-    ${u.examples.map(([en, ja]) => `<div class="row"><div><b>${esc(en)}</b><div class="muted">${esc(ja)}</div></div><button class="say" data-say="${esc(en)}">🔊</button></div>`).join("")}</div>`;
+  const tips = (window.TIPS || {})[u.id] || [];
+  return `<div class="card"><div class="muted">単元　①説明を読む</div><h2>${esc(u.title)}</h2>${u.explain.map(p => `<p>${p}</p>`).join("")}</div>
+    ${tips.length ? `<div class="card tips"><h3>💡 覚え方のコツ　②</h3>${tips.map(t => `<p>・${t}</p>`).join("")}</div>` : ""}
+    <div class="card" id="exs"><h3>例文　③🔊を聞いて、声に出してまねする（3回）</h3>
+    ${u.examples.map(([en, ja]) => `<div class="row"><div><b class="en">${esc(en)}</b>${kanaLine((window.EX_KANA || {})[en])}<div class="muted">${esc(ja)}</div></div><button class="say" data-say="${esc(en)}">🔊</button></div>`).join("")}
+    <button class="sub" id="hide">🙈 ④英語を隠して、日本語から言えるか試す</button>
+    <p class="muted" id="hidehelp" style="display:none">日本語を見て英語を声に出してから、その行をタップすると答えが出ます。全部言えたら確認問題へ！</p></div>
+    <div class="card"><h3>❓ わからないところがあったら</h3><textarea id="askm" placeholder="例：なぜ his は「彼の」と「彼のもの」が同じ形なの？"></textarea>
+    <button class="sub" id="asks">コーチに聞くメモに入れる</button><div class="muted">チャットで「記録見て」と送ると、コーチがメモを読んで説明します。</div></div>`;
+}
+function bindExplain(u) {
+  bindSay($app);
+  const ex = document.getElementById("exs");
+  document.getElementById("hide").onclick = e => {
+    const on = ex.classList.toggle("hideEn");
+    ex.querySelectorAll(".row").forEach(r => r.classList.remove("shown"));
+    document.getElementById("hidehelp").style.display = on ? "block" : "none";
+    e.target.textContent = on ? "👀 英語を表示する" : "🙈 ④英語を隠して、日本語から言えるか試す";
+  };
+  ex.querySelectorAll(".row").forEach(r => r.addEventListener("click", ev => { if (ex.classList.contains("hideEn") && !ev.target.dataset.say) r.classList.add("shown"); }));
+  document.getElementById("asks").onclick = () => {
+    const t = document.getElementById("askm").value.trim(); if (!t) return;
+    addAsk(u.title, t); document.getElementById("askm").value = ""; document.getElementById("asks").textContent = "✅ メモに入れました（もう1つ入れることもできます）";
+  };
 }
 function lesson(u) {
-  $app.innerHTML = explainHtml(u) + `<button class="primary" id="go">確認問題へ（${LESSON_N}問・${Math.ceil(LESSON_N * 0.8)}問以上で合格）</button>`;
-  bindSay($app);
+  $app.innerHTML = explainHtml(u) + `<button class="primary" id="go">⑤確認問題へ（${LESSON_N}問・${Math.ceil(LESSON_N * 0.8)}問以上で合格）</button>`;
+  bindExplain(u);
   document.getElementById("go").onclick = () => {
     const items = pick(u.questions.map((q, i) => ({ qid: `q:${u.id}:${i}`, q })), LESSON_N);
     runQuestions(u.title + " の確認問題", items, { srs: true }, res => lessonResult(u, res));
@@ -448,7 +491,7 @@ function masteryCheck(u) {
     else { r.checkDue = addDays(today(), 3); msg = `少し忘れていました。説明をもう一度読んでおきましょう。3日後（${md(r.checkDue)}）にもう一度チェックします。`; }
     S.log.push({ date: today(), title: "定着チェック：" + u.title, score: res.correct, of: res.total });
     save();
-    message(`<h2>${res.correct} / ${res.total} 問正解</h2><p>${msg}</p>`, ok ? "ホームへ" : "説明を読み直す", ok ? home : () => { $app.innerHTML = explainHtml(u) + `<button class="primary" id="h">ホームへ</button>`; bindSay($app); document.getElementById("h").onclick = home; });
+    message(`<h2>${res.correct} / ${res.total} 問正解</h2><p>${msg}</p>`, ok ? "ホームへ" : "説明を読み直す", ok ? home : () => { $app.innerHTML = explainHtml(u) + `<button class="primary" id="h">ホームへ</button>`; bindExplain(u); document.getElementById("h").onclick = home; });
   });
 }
 function unitList() {
@@ -474,16 +517,16 @@ function wordQs(idx, mode) {
   if (mode === "meaning") {
     const others = pick(WORDS.filter(x => x.ja !== w.ja), 3).map(x => x.ja);
     const opts = shuffle([w.ja, ...others]);
-    return { type: "choice", q: `「${w.en}」の意味は？`, options: opts, answer: opts.indexOf(w.ja), explain: `${w.en} ＝ ${w.ja}`, say: w.en, listen: w.en };
+    return { type: "choice", q: `「${w.en}」${showKana() && wKana(w.en) ? "（" + wKana(w.en) + "）" : ""}の意味は？`, options: opts, answer: opts.indexOf(w.ja), explain: `${w.en}（${wKana(w.en)}） ＝ ${w.ja}`, say: w.en, listen: w.en };
   }
-  return { type: "input", q: `「${w.ja}」を英語で書くと？`, answers: [w.en], explain: `${w.ja} ＝ ${w.en}`, say: w.en, listen: w.en };
+  return { type: "input", q: `「${w.ja}」を英語で書くと？`, answers: [w.en], explain: `${w.ja} ＝ ${w.en}（${wKana(w.en)}）`, say: w.en, listen: w.en };
 }
 function wordsNew() {
   if (S.words.newDate !== today()) { S.words.newDate = today(); S.words.newCount = 0; }
   const start = S.words.next, idxs = []; for (let i = start; i < Math.min(start + NEW_WORDS, WORDS.length); i++) idxs.push(i);
   if (!idxs.length) return message("<h2>単語リストを全部学びました！</h2>");
   $app.innerHTML = `<div class="card"><h2>🔤 今日の単語（${idxs.length}語）</h2><p class="muted">🔊で発音を聞いて、声に出して読もう。覚えたら練習へ。</p>
-    ${idxs.map(i => `<div class="row"><div><b>${esc(WORDS[i].en)}</b>　<span class="muted">${esc(WORDS[i].ja)}</span></div><button class="say" data-say="${esc(WORDS[i].en)}">🔊</button></div>`).join("")}</div>
+    ${idxs.map(i => `<div class="row"><div><b>${esc(WORDS[i].en)}</b>　<span class="muted">${esc(WORDS[i].ja)}</span>${kanaLine(wKana(WORDS[i].en))}</div><button class="say" data-say="${esc(WORDS[i].en)}">🔊</button></div>`).join("")}</div>
     <button class="primary" id="go">練習する（意味 → つづり）</button>`;
   bindSay($app);
   document.getElementById("go").onclick = () => {
@@ -505,7 +548,7 @@ function wordReview(keys, finish) {
 function wordBook() {
   const keys = Object.keys(S.words.items).map(Number).sort((a, b) => a - b);
   $app.innerHTML = `<div class="card"><h2>🔤 単語帳（${keys.length}語）</h2>
-    ${keys.length ? keys.map(k => { const it = S.words.items[k]; return `<div class="row"><div><b>${esc(WORDS[k].en)}</b>　<span class="muted">${esc(WORDS[k].ja)}</span></div><span class="badge ${it.done ? "b-top" : "b-none"}">${it.done ? "覚えた" : "次 " + md(it.due)}</span><button class="say" data-say="${esc(WORDS[k].en)}">🔊</button></div>`; }).join("") : `<p class="muted">まだありません。ホームの「今日の単語」から始めましょう。</p>`}</div>`;
+    ${keys.length ? keys.map(k => { const it = S.words.items[k]; return `<div class="row"><div><b>${esc(WORDS[k].en)}</b>　<span class="muted">${esc(WORDS[k].ja)}</span>${kanaLine(wKana(WORDS[k].en))}</div><span class="badge ${it.done ? "b-top" : "b-none"}">${it.done ? "覚えた" : "次 " + md(it.due)}</span><button class="say" data-say="${esc(WORDS[k].en)}">🔊</button></div>`; }).join("") : `<p class="muted">まだありません。ホームの「今日の単語」から始めましょう。</p>`}</div>`;
   bindSay($app);
 }
 
@@ -556,7 +599,55 @@ function logView() {
     <div class="stats"><div><b>🔥${streak()}</b>連続日数</div><div><b>${minutesSince(7)}</b>今週（分）</div><div><b>${Object.keys(S.days).length}</b>学習した日</div></div>
     <h3>この2週間（分）</h3><div class="bars">${mins.map(m => `<div style="height:${m / max * 100}%" title="${m}分"></div>`).join("")}</div>
     <div class="barlabels">${days.map((d, i) => `<span>${i % 2 ? "" : md(d)}</span>`).join("")}</div></div>
-    <div class="card"><h3>これまでの記録</h3>${S.log.length ? S.log.slice().reverse().map(l => `<div class="row"><span>${md(l.date)}　${esc(l.title)}</span><span>${l.score} / ${l.of}</span></div>`).join("") : `<p class="muted">まだ記録がありません。</p>`}</div>`;
+    <div class="card"><h3>これまでの記録</h3>${S.log.length ? S.log.slice().reverse().map(l => `<div class="row"><span>${md(l.date)}　${esc(l.title)}</span><span>${Number(l.score) || 0} / ${Number(l.of) || 0}</span></div>`).join("") : `<p class="muted">まだ記録がありません。</p>`}</div>`;
+}
+
+// ---------- 勉強のしかた ----------
+function guideView() {
+  if (!S.guideSeen) { S.guideSeen = true; save(); }
+  $app.innerHTML = `<div class="card guide"><h2>📖 勉強のしかた</h2>
+    <p>英語の基礎は「<b>わかる → 言える → 思い出せる</b>」の3段階で身につきます。説明を読んで「わかった」だけでは、まだ半分です。</p>
+    <h3>1単元のすすめ方（約30分）</h3>
+    <ol><li><b>説明を読む</b>（わからない言葉があってもOK。まず全体をつかむ）</li>
+    <li><b>💡覚え方のコツ</b>を読む。唱えるものは声に出して3回</li>
+    <li><b>例文を🔊で聞いて、まねして3回声に出す</b>（読めない単語はカタカナを見る）</li>
+    <li><b>🙈英語を隠して</b>、日本語から英語を言えるか試す</li>
+    <li><b>確認問題</b>を解く。わからなければ「わからない」でOK</li></ol>
+    <h3>効率のいいやり方 5つ</h3>
+    <ol><li><b>見直すより「思い出す」</b>：ノートを何回も読むより、隠して思い出す方が何倍も覚えます。</li>
+    <li><b>声に出す</b>：目・口・耳を全部使うと忘れにくくなります。🔊をまねしましょう。</li>
+    <li><b>ルールより「文ごと」覚える</b>：「I know him.」を1文まるごと口に覚えさせる方が使えます。</li>
+    <li><b>間違いは宝物</b>：間違えた問題は、アプリが1日後・3日後・7日後…に出し直します。そこで正解できたら本当に覚えた証拠です。</li>
+    <li><b>短く・毎日</b>：週末に3時間より、毎日30分の方がずっと効きます。「今日やること」を上から順にやるだけでOK。</li></ol>
+    <h3>ノートの取り方（1日5分）</h3>
+    <ul><li>間違えた文を<b>正しい形で</b>書いて、3回声に出す</li>
+    <li>覚えにくかった単語を3つ書く</li>
+    <li>わからなかったことは「❓コーチに聞く」に入れる（チャットで「記録見て」と送ると説明します）</li></ul>
+    <h3>読めない単語があるとき</h3>
+    <p>単語と例文にはカタカナの読み方が付いています（目安です）。本当の音は🔊で確かめましょう。⚙設定で「ゆっくり読み上げ」にもできます。</p>
+    </div><button class="primary" id="h">ホームへ</button>`;
+  document.getElementById("h").onclick = home;
+}
+
+// ---------- コーチに聞くメモ ----------
+function asksView() {
+  const a = S.asks || [];
+  $app.innerHTML = `<div class="card"><h2>❓ コーチに聞くこと（${a.length}件）</h2>
+    <p class="muted">パソコンのチャットで「<b>記録見て</b>」と送ると、コーチがここを読んで説明します。わかったら「解決」を押して消してください。</p>
+    ${a.length ? a.map((x, i) => `<div class="row"><div><div class="muted">${md(x.date)}　${esc(x.where || "")}</div>${esc(x.q)}${x.correct ? `<div class="muted">正解：${esc(x.correct)}${x.user ? "　／　あなた：" + esc(x.user) : ""}</div>` : ""}</div><button data-del="${i}">解決</button></div>`).join("") : `<p class="muted">今はありません。</p>`}</div>`;
+  $app.querySelectorAll("[data-del]").forEach(b => b.onclick = () => { S.asks.splice(+b.dataset.del, 1); save(); asksView(); });
+}
+
+// ---------- 設定 ----------
+function settingsView() {
+  S.settings = S.settings || { kana: true, slow: false };
+  $app.innerHTML = `<div class="card"><h2>⚙ 読み方と音声の設定</h2>
+    <div class="row"><span>単語・例文にカタカナの読み方を出す<div class="muted">慣れてきたら消して、🔊だけで覚えよう</div></span><button id="kana">${S.settings.kana !== false ? "オン" : "オフ"}</button></div>
+    <div class="row"><span>🔊の読み上げをゆっくりにする</span><button id="slow">${S.settings.slow ? "オン" : "オフ"}</button></div>
+    <div class="row"><span>試しに聞いてみる</span><button class="say" data-say="I have a dog. His name is Shiro.">🔊</button></div></div>`;
+  bindSay($app);
+  document.getElementById("kana").onclick = () => { S.settings.kana = S.settings.kana === false; save(); settingsView(); };
+  document.getElementById("slow").onclick = () => { S.settings.slow = !S.settings.slow; save(); settingsView(); };
 }
 
 // ---------- バックアップ ----------
