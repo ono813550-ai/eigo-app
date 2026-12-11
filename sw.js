@@ -1,7 +1,7 @@
 // オフラインでも開けるようにするための仕組み（Service Worker）。
 // ネットにつながっているときは最新のファイルを取りに行き、つながらないときは保存しておいたファイルを使う。
-const CACHE = "eigo-yarinaoshi-v2";
-const FILES = ["./", "index.html", "data.js", "words.js", "reading.js", "manifest.webmanifest", "icon-192.png", "icon-512.png", "apple-touch-icon.png"];
+const CACHE = "eigo-yarinaoshi-v3";
+const FILES = ["./", "index.html", "data.js", "words.js", "reading.js", "firebase-config.js", "cloud.js", "manifest.webmanifest", "icon-192.png", "icon-512.png", "apple-touch-icon.png"];
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
