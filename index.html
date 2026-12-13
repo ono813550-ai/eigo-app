@@ -62,6 +62,8 @@
   .tips p { margin:6px 0; } .tips table td { text-align:left; }
   .fbja { background:#fff; border-radius:8px; padding:6px 8px; margin:6px 0; font-size:15px; }
   .todo.fin { opacity:.75; } .todo.fin b { color:var(--main); } button.mini { font-size:13px; padding:6px 10px; }
+  .chips { display:flex; flex-wrap:wrap; gap:6px; margin:6px 0; } .chip { font-size:13px; padding:6px 10px; border-radius:16px; background:#fff; border:1px solid #ccc; } .chip.on { background:var(--main); color:#fff; border-color:var(--main); }
+  .askf { margin-top:8px; text-align:left; }
   .kn { color:#8a6d1f; font-size:0.82em; } td .kn { display:block; font-size:11px; line-height:1.2; }
   td small { display:block; font-size:11px; color:var(--sub, #666); line-height:1.2; }
   .tips table, .card table { width:100%; font-size:14px; } td, th { vertical-align:top; } th { white-space:nowrap; font-size:13px; }
@@ -377,6 +379,29 @@ const practicals = () => Object.values(window.PRACTICAL || {}).filter(p => S.dai
 // 今日やったことの記録（ホームのチェック用）。2週間より前は消す。
 function todayDone() { S.done = S.done || {}; const d = today(); Object.keys(S.done).forEach(k => { if (k < addDays(d, -14)) delete S.done[k]; }); return S.done[d] = S.done[d] || {}; }
 function markDone(key, val) { const t = todayDone(); if (Array.isArray(t[key])) t[key].push(val); else t[key] = val; }
+// 「コーチに聞く」の入力欄：何が（種類）と、どのようにわからないか（自由に書く）
+const ASK_KINDS = ["単語の意味", "文の形・文法", "なぜその答えになるか", "日本語訳", "発音・読み方", "自分の答えのどこがだめか", "その他"];
+function askFormHtml(ph) {
+  return `<div class="askf"><div class="muted">① 何がわからない？（いくつでも）</div><div class="chips">${ASK_KINDS.map(k => `<button type="button" class="chip" data-kind="${k}">${k}</button>`).join("")}</div>
+    <div class="muted" style="margin-top:6px">② どのようにわからない？（例：「なぜ his なのか」「my とのちがい」「ここまではわかるけど〜から先が…」）</div>
+    <textarea class="askt" placeholder="${esc(ph || "例：答えは his だけど、なぜ him じゃないのかがわからない")}"></textarea>
+    <button type="button" class="primary asksave">コーチに聞くメモに入れる</button></div>`;
+}
+// box の中のフォームを動かす。保存すると onSave(kinds, text) を呼ぶ
+function bindAskForm(box, onSave) {
+  box.querySelectorAll(".chip").forEach(c => c.onclick = () => c.classList.toggle("on"));
+  box.querySelector(".asksave").onclick = () => {
+    const kinds = [...box.querySelectorAll(".chip.on")].map(c => c.dataset.kind), t = box.querySelector(".askt").value.trim();
+    if (!kinds.length && !t) { box.querySelector(".askt").placeholder = "何が・どのようにわからないかを、1つ選ぶか書いてね"; return; }
+    onSave(kinds, t);
+    box.innerHTML = `<div class="done">✅ コーチに聞くメモに入れました。チャットで「記録見て」と送ってね</div>`;
+  };
+}
+function openAskForm(btn, where, q, extra) {
+  const box = document.createElement("div"); box.innerHTML = askFormHtml(); btn.replaceWith(box);
+  bindAskForm(box, (kinds, how) => addAsk(where, q, Object.assign({ kinds, how }, extra)));
+  box.querySelector(".askt").focus();
+}
 function addAsk(where, q, extra) { S.asks = S.asks || []; S.asks.push(Object.assign({ date: today(), where, q }, extra || {})); save(); }
 
 // 問題をまとめて解く。opts.srs=true なら間違いを復習スケジュールに入れる。opts.onAnswer(item, ok) で個別処理も可。
@@ -400,7 +425,7 @@ function runQuestions(title, items, opts, finish) {
         + (ok ? `<button class="sub" id="guess">🎲 じつは、まぐれ・適当だった（あとでもう一回＋明日も復習）</button>` : `<div class="muted" style="margin:6px 0">この問題は最後にもう一回出ます。明日の復習にも入ります。</div>`)
         + `<button class="primary" id="nx">${i + 1 < items.length ? "次へ" : (retry.length ? "まちがえた問題をもう一回" : "結果を見る")}</button>`;
       bindSay(fb);
-      document.getElementById("askq").onclick = e => { addAsk(title, q.q, { correct: correctText(q), user: text }); e.target.textContent = "✅ コーチに聞くリストに入れました"; e.target.disabled = true; };
+      document.getElementById("askq").onclick = e => openAskForm(e.target, title, q.q, { correct: correctText(q), user: text });
       const g = document.getElementById("guess");
       if (g) g.onclick = () => {
         if (!retry.includes(it)) retry.push(it);
@@ -427,7 +452,7 @@ function runQuestions(title, items, opts, finish) {
         const fb = document.getElementById("fb");
         fb.innerHTML = feedbackHtml(q, ok, text, note) + `<button class="primary" id="nx">${j + 1 < list.length ? "次へ" : "結果を見る"}</button>`;
         bindSay(fb);
-        document.getElementById("askq").onclick = e => { addAsk(title, q.q, { correct: correctText(q), user: text }); e.target.textContent = "✅ コーチに聞くリストに入れました"; e.target.disabled = true; };
+        document.getElementById("askq").onclick = e => openAskForm(e.target, title, q.q, { correct: correctText(q), user: text });
         if (ok && sayText(q)) speak(sayText(q));
         document.getElementById("nx").onclick = () => { j++; rstep(); };
         fb.scrollIntoView({ behavior: "smooth", block: "nearest" });
@@ -604,8 +629,7 @@ function explainHtml(u) {
     ${u.examples.map(([en, ja]) => `<div class="row"><div><b class="en">${esc(en)}</b>${kanaLine((window.EX_KANA || {})[en])}<div class="muted">${esc(ja)}</div></div><button class="say" data-say="${esc(en)}">🔊</button></div>`).join("")}
     <button class="sub" id="hide">🙈 ④英語を隠して、日本語から言えるか試す</button>
     <p class="muted" id="hidehelp" style="display:none">日本語を見て英語を声に出してから、その行をタップすると答えが出ます。全部言えたら確認問題へ！</p></div>
-    <div class="card"><h3>❓ わからないところがあったら</h3><textarea id="askm" placeholder="例：なぜ his は「彼の」と「彼のもの」が同じ形なの？"></textarea>
-    <button class="sub" id="asks">コーチに聞くメモに入れる</button><div class="muted">チャットで「記録見て」と送ると、コーチがメモを読んで説明します。</div></div>`;
+    <div class="card"><h3>❓ わからないところがあったら</h3><div id="askbox">${askFormHtml("例：なぜ his は「彼の」と「彼のもの」が同じ形なの？")}</div><div class="muted">チャットで「記録見て」と送ると、コーチがメモを読んで説明します。</div></div>`;
 }
 function bindExplain(u) {
   bindSay($app);
@@ -617,10 +641,9 @@ function bindExplain(u) {
     e.target.textContent = on ? "👀 英語を表示する" : "🙈 ④英語を隠して、日本語から言えるか試す";
   };
   ex.querySelectorAll(".row").forEach(r => r.addEventListener("click", ev => { if (ex.classList.contains("hideEn") && !ev.target.dataset.say) r.classList.add("shown"); }));
-  document.getElementById("asks").onclick = () => {
-    const t = document.getElementById("askm").value.trim(); if (!t) return;
-    addAsk(u.title, t); document.getElementById("askm").value = ""; document.getElementById("asks").textContent = "✅ メモに入れました（もう1つ入れることもできます）";
-  };
+  const ab = document.getElementById("askbox");
+  const bindAb = () => bindAskForm(ab, (kinds, how) => { addAsk(u.title, how || "（説明について）", { kinds }); setTimeout(() => { ab.innerHTML = `<div class="done">✅ メモに入れました</div>` + askFormHtml(); bindAb(); }, 0); });
+  bindAb();
 }
 function lesson(u) {
   addDaily(u.id);
@@ -841,8 +864,8 @@ function guideView() {
 function asksView() {
   const a = S.asks || [];
   $app.innerHTML = `<div class="card"><h2>❓ コーチに聞くこと（${a.length}件）</h2>
-    <p class="muted">パソコンのチャットで「<b>記録見て</b>」と送ると、コーチがここを読んで説明します。わかったら「解決」を押して消してください。</p>
-    ${a.length ? a.map((x, i) => `<div class="row"><div><div class="muted">${md(x.date)}　${esc(x.where || "")}</div>${esc(x.q)}${x.correct ? `<div class="muted">正解：${esc(x.correct)}${x.user ? "　／　あなた：" + esc(x.user) : ""}</div>` : ""}</div><button data-del="${i}">解決</button></div>`).join("") : `<p class="muted">今はありません。</p>`}</div>`;
+    <p class="muted">コーチ（Claude）は、パソコンのチャットで「<b>記録見て</b>」と送ったときに、ここを読んで<b>チャットで</b>説明します（自動では返事が来ません）。わかったら「解決」を押して消してください。</p>
+    ${a.length ? a.map((x, i) => `<div class="row"><div><div class="muted">${md(x.date)}　${esc(x.where || "")}</div>${esc(x.q)}${x.correct ? `<div class="muted">正解：${esc(x.correct)}${x.user ? "　／　あなた：" + esc(x.user) : ""}</div>` : ""}${(x.kinds || []).length ? `<div style="margin-top:4px">${x.kinds.map(k => `<span class="badge b-mid">${esc(k)}</span>`).join(" ")}</div>` : ""}${x.how ? `<div class="note" style="margin-top:4px">💭 ${esc(x.how)}</div>` : ""}</div><button data-del="${i}">解決</button></div>`).join("") : `<p class="muted">今はありません。</p>`}</div>`;
   $app.querySelectorAll("[data-del]").forEach(b => b.onclick = () => { S.asks.splice(+b.dataset.del, 1); save(); asksView(); });
 }
 
