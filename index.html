@@ -96,7 +96,7 @@
 "use strict";
 const KEY = "eigo-yarinaoshi-v1";
 const INT = [1, 3, 7, 14, 30];          // 復習の間隔（日）：1日後→3日後→7日後→14日後→30日後
-const APP_VER = "2026.12.13-e";  // 更新したら変える（スマホが新しい版か確かめる用）
+const APP_VER = "2026.12.13-f";  // 更新したら変える（スマホが新しい版か確かめる用）
 const LESSON_N = 12, CHECK_N = 6, NEW_WORDS = 10;  // 確認問題12問（10問以上で合格）・定着チェック6問（5問以上）
 const $app = document.getElementById("app");
 document.getElementById("homeBtn").onclick = () => home();
@@ -219,7 +219,7 @@ const RATES = { normal: 0.9, slow: 0.7, slower: 0.5 };
 function speakRate() { const st = S.settings || {}; return RATES[st.rate || (st.slow ? "slow" : "normal")] || 0.9; }
 // 読み上げる文を整える（記号をそろえる）。録音ファイルの名前もこの文から決める。
 function cleanSay(text) {
-  return String(text).replace(/[—–]/g, ". ").replace(/[（(][^）)]*[）)]/g, " ").replace(/[・／→]/g, ", ").replace(/\s+/g, " ").trim();
+  return String(text).replace(/[—–]/g, ". ").replace(/[（(][^）)]*[）)]/g, " ").replace(/[・／\/→]/g, ", ").replace(/\s+/g, " ").trim();
 }
 // 文 → ファイル名（FNV-1a ハッシュ）。tools/make_audio.py と同じ計算。
 function audioName(key) {
@@ -229,26 +229,32 @@ function audioName(key) {
 }
 let curAudio = null;
 function stopSpeak() { if (curAudio) { curAudio.pause(); curAudio = null; } if ("speechSynthesis" in window) speechSynthesis.cancel(); }
+// 同じ文を続けて聞くと、偶数回目（2回目・4回目…）はゆっくり読む
+let lastSay = "", sayCount = 0;
 function speak(text) {
   stopSpeak();
   const clean = cleanSay(text), name = audioName(clean);
+  sayCount = clean === lastSay ? sayCount + 1 : 1; lastSay = clean;
+  const slowNow = sayCount % 2 === 0;
   // 録音した音声があれば、それを使う（設定で「端末の声」を選んだときは使わない）
   if (window.AUDIO_FILES && AUDIO_FILES.has(name) && !(S.settings && S.settings.deviceVoice)) {
     const a = new Audio("audio/" + name + ".mp3");
-    a.playbackRate = speakRate() / 0.9; a.preservesPitch = true;
+    a.playbackRate = (slowNow ? slowRate() : speakRate()) / 0.9; a.preservesPitch = true;
     curAudio = a;
-    a.play().catch(() => deviceSpeak(clean));
+    a.play().catch(() => deviceSpeak(clean, slowNow));
     return;
   }
-  deviceSpeak(clean);
+  deviceSpeak(clean, slowNow);
 }
-function deviceSpeak(clean) {
+// ゆっくりの速さ：ふだんの速さより一段おそく
+const slowRate = () => Math.min(speakRate(), 0.9) * 0.72;
+function deviceSpeak(clean, slowNow) {
   if (!("speechSynthesis" in window)) { alert("この端末は読み上げに対応していません"); return; }
   speechSynthesis.cancel();
   const v = bestVoice();
   // 読みとばしを防ぐため、1文ずつに分けて順番に読む
   (clean.match(/[^.?!]+[.?!]*/g) || []).filter(x => /[a-z0-9]/i.test(x)).forEach(part => {
-    const u = new SpeechSynthesisUtterance(part); u.lang = v ? v.lang : "en-US"; if (v) u.voice = v; u.rate = speakRate(); speechSynthesis.speak(u);
+    const u = new SpeechSynthesisUtterance(part); u.lang = v ? v.lang : "en-US"; if (v) u.voice = v; u.rate = slowNow ? slowRate() : speakRate(); speechSynthesis.speak(u);
   });
 }
 if ("speechSynthesis" in window) speechSynthesis.onvoiceschanged = () => { if (typeof App !== "undefined" && App.isHome && App.isHome()) App.rerenderHome(); };
