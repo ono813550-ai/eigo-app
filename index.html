@@ -96,6 +96,7 @@
 "use strict";
 const KEY = "eigo-yarinaoshi-v1";
 const INT = [1, 3, 7, 14, 30];          // 復習の間隔（日）：1日後→3日後→7日後→14日後→30日後
+const APP_VER = "2026.12.13-b";  // 更新したら変える（スマホが新しい版か確かめる用）
 const LESSON_N = 12, CHECK_N = 6, NEW_WORDS = 10;  // 確認問題12問（10問以上で合格）・定着チェック6問（5問以上）
 const $app = document.getElementById("app");
 document.getElementById("homeBtn").onclick = () => home();
@@ -388,11 +389,14 @@ function askFormHtml(ph) {
   return `<div class="askf"><div class="muted">① 何がわからない？（いくつでも）</div><div class="chips">${ASK_KINDS.map(k => `<button type="button" class="chip" data-kind="${k}">${k}</button>`).join("")}</div>
     <div class="muted" style="margin-top:6px">② どのようにわからない？（例：「なぜ his なのか」「my とのちがい」「ここまではわかるけど〜から先が…」）</div>
     <textarea class="askt" placeholder="${esc(ph || "例：答えは his だけど、なぜ him じゃないのかがわからない")}"></textarea>
-    <button type="button" class="primary asksave">コーチに聞くメモに入れる</button></div>`;
+    ${coachOn() ? `<button type="button" class="primary asksave">🤖 送って、AIの説明を見る</button>`
+      : window.COACH_URL && window.Cloud ? `<div class="note" style="margin:6px 0">🔑 Google でログインすると、送ったその場で AI（Gemini）の説明が出ます。</div><button type="button" class="sub asklogin">Google でログインする</button><button type="button" class="primary asksave">メモだけ残す</button>`
+      : `<button type="button" class="primary asksave">コーチに聞くメモに入れる</button>`}</div>`;
 }
 // box の中のフォームを動かす。保存すると onSave(kinds, text) を呼ぶ
 function bindAskForm(box, onSave) {
   box.querySelectorAll(".chip").forEach(c => c.onclick = () => c.classList.toggle("on"));
+  const lg = box.querySelector(".asklogin"); if (lg) lg.onclick = () => Cloud.login();
   box.querySelector(".asksave").onclick = () => {
     const kinds = [...box.querySelectorAll(".chip.on")].map(c => c.dataset.kind), t = box.querySelector(".askt").value.trim();
     if (!kinds.length && !t) { box.querySelector(".askt").placeholder = "何が・どのようにわからないかを、1つ選ぶか書いてね"; return; }
@@ -627,6 +631,7 @@ function home() {
         <button class="sub" id="m-log">📈 学習の記録</button>
         <button class="sub" id="m-set">⚙ 読み方（カタカナ）・音声の速さと声の設定</button>
         <button class="sub" id="m-bk">💾 バックアップ（記録の保存・復元）</button>
+        <p class="muted" style="text-align:center;font-size:12px">アプリの版：${APP_VER}</p>
         <button class="sub" id="m-redo">🔁 実力チェックをやり直す</button>
         <button class="sub muted" id="m-reset">データをすべて消す</button>`;
   $app.innerHTML = h;
@@ -980,7 +985,10 @@ function backupView() {
 home();
 // オフライン対応（https か localhost のときだけ動く）
 if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
-  navigator.serviceWorker.register("sw.js").catch(() => {});
+  navigator.serviceWorker.register("sw.js").then(r => r.update()).catch(() => {});
+  // 新しい版が入ったら、1回だけ自動で読み込み直す（古い画面のまま使わないように）
+  let reloaded = false;
+  navigator.serviceWorker.addEventListener("controllerchange", () => { if (!reloaded && navigator.serviceWorker.controller) { reloaded = true; location.reload(); } });
 }
 </script>
 <script type="module" src="cloud.js"></script>
