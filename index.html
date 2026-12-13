@@ -96,7 +96,7 @@
 "use strict";
 const KEY = "eigo-yarinaoshi-v1";
 const INT = [1, 3, 7, 14, 30];          // 復習の間隔（日）：1日後→3日後→7日後→14日後→30日後
-const APP_VER = "2026.12.13-d";  // 更新したら変える（スマホが新しい版か確かめる用）
+const APP_VER = "2026.12.13-e";  // 更新したら変える（スマホが新しい版か確かめる用）
 const LESSON_N = 12, CHECK_N = 6, NEW_WORDS = 10;  // 確認問題12問（10問以上で合格）・定着チェック6問（5問以上）
 const $app = document.getElementById("app");
 document.getElementById("homeBtn").onclick = () => home();
@@ -379,7 +379,7 @@ function addDaily(id) { if (!(window.DAILY || {})[id]) return; S.daily = S.daily
 // 毎日の唱える表：学習の順番でまだ来ていない単元のものは出さない（その単元に来たら、日数を残したまま再開）
 function dailyReached(id) {
   const path = studyPath(), i = path.findIndex(u => u.id === id), nu = path.findIndex(u => !isPassed(u.id));
-  return i < 0 || nu < 0 || i <= nu || isPassed(id);
+  return i < 0 || nu < 0 || i <= nu;  // 合格ずみでも、今の単元より先のものは出さない
 }
 const activeDaily = () => Object.keys(S.daily || {}).filter(id => DAILY[id] && !S.daily[id].passed && dailyReached(id));
 const DRILL_N = 8, PRACT_WAIT = 2;
